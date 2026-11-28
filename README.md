@@ -31,6 +31,15 @@ share-note 등으로 노트를 웹에 공유할 때 로컬 첨부 이미지가 �
 - **자동 삭제 없음** — 모든 삭제는 사용자가 직접 시작하고 이중 확인을 거칩니다. 로컬 파일은 영구 삭제 없이 항상 볼트 `.trash/`로만 이동(복구 가능)하고, 서버(R2) 객체 삭제는 "영구 삭제" 경고와 함께 최종 확인 후에만 실행됩니다.
 - 로컬 백업↔클라우드 URL 매핑은 플러그인 폴더의 `index.json`에 기록되어 갤러리·미사용 판정·재시도가 이를 기반으로 동작합니다. 노트에서 URL이 사용 중인 백업 파일은 미사용으로 판정되지 않습니다.
 
+## 설치 (BRAT)
+
+1. 옵시디언 **설정 → 커뮤니티 플러그인**에서 `BRAT` 검색 → 설치 → 활성화
+2. 명령 팔레트(`Cmd/Ctrl + P`) → **`BRAT: Plugins: Add a beta plugin for testing (with or without version)`** (BRAT 설정 탭의 **Add beta plugin** 단추도 같은 창을 엽니다)
+3. 입력란에 **`ai4pastor/a4p-image`** 입력 → **Enable after installing the plugin** 체크 → **Add plugin**
+4. **설정 → 커뮤니티 플러그인**에서 **A4P Image**가 켜져 있는지 확인한 뒤, 아래 「Cloudflare R2 최초 설정」으로
+
+손으로 넣으려면 [Releases](https://github.com/ai4pastor/a4p-image/releases)의 `main.js` · `manifest.json` · `styles.css` 를 볼트의 `.obsidian/plugins/a4p-image/` 에 넣고 켭니다.
+
 ## Cloudflare R2 최초 설정 (1회)
 
 1. [Cloudflare 대시보드](https://dash.cloudflare.com) → **R2 Object Storage** → 버킷 생성 (예: `obsidian-images`). 무료 계층: 저장 10GB/월, 이그레스(전송료) 무료.
