@@ -16,6 +16,7 @@ import { RecoveryModal, RecoveryStore } from "./recovery";
 import { Inserter } from "./insert-batch";
 import { NativeAttachmentWatcher } from "./native-watcher";
 import { openRenameModal } from "./rename-modal";
+import { openCollisionRepair } from "./collision-modal";
 
 interface PersistedState {
   settings: A4pImageSettings;
@@ -107,6 +108,12 @@ export default class A4pImagePlugin extends Plugin {
       id: "recover-failed-pastes",
       name: "실패한 붙여넣기 이미지 복구",
       callback: () => new RecoveryModal(this.app, this).open(),
+    });
+
+    this.addCommand({
+      id: "repair-collided-urls",
+      name: "주소가 겹친 이미지 복구 (미리보기·선택)",
+      callback: () => void openCollisionRepair(this),
     });
 
     this.addCommand({

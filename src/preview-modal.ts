@@ -7,6 +7,8 @@ import { insertAtEditor } from "./insert";
 import { fileNameOf } from "./uploader";
 import { findImageUsages } from "./commands";
 import { DeleteImageModal } from "./delete-modal";
+import { COLLIDED_HINT, COLLIDED_INSERT_REFUSED } from "./collision-plan";
+import { openCollisionRepair } from "./collision-modal";
 
 export const STATUS_LABEL: Record<string, string> = {
   uploaded: "업로드됨",
@@ -85,6 +87,13 @@ export class ImagePreviewModal extends Modal {
       urlRow.createSpan({ cls: "a4p-img-preview-url", text: entry.url });
     }
 
+    const collided = this.plugin.manifestStore.isCollided(entry);
+    if (collided) {
+      const warnRow = body.createDiv({ cls: "a4p-img-preview-row a4p-img-preview-warn" });
+      setIcon(warnRow.createSpan({ cls: "a4p-img-preview-row-icon" }), "alert-octagon");
+      warnRow.createSpan({ text: COLLIDED_HINT });
+    }
+
     // ── 액션 버튼: CTA 1개 + 고스트 ──
     const actions = body.createDiv({ cls: "a4p-img-preview-actions" });
 
@@ -94,7 +103,7 @@ export class ImagePreviewModal extends Modal {
         return;
       }
       if (this.plugin.manifestStore.isCollided(entry)) {
-        new Notice("이 이미지의 주소는 0.2.x 때 다른 이미지와 겹쳐 다른 그림을 보여 줄 수 있어 넣지 않았습니다. (복구가 필요합니다)", 10000);
+        new Notice(COLLIDED_INSERT_REFUSED, 10000);
         return;
       }
       if (insertAtEditor(this.app, `![${stemOf(name)}](${entry.url})`)) this.close();
@@ -115,6 +124,13 @@ export class ImagePreviewModal extends Modal {
     if (entry.status === "uploaded" && Platform.isDesktopApp) {
       this.actionButton(actions, "external-link", "브라우저에서 열기", {}, () => {
         window.open(entry.url);
+      });
+    }
+
+    if (collided) {
+      this.actionButton(actions, "wrench", "주소 겹침 복구…", {}, () => {
+        this.close();
+        void openCollisionRepair(this.plugin);
       });
     }
 

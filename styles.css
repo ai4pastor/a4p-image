@@ -1522,3 +1522,86 @@
   border-top: none;
   padding: 0;
 }
+
+/* ── 0.3.1 주소 겹침 표시·복구 창 ── */
+.a4p-img-badge.collided {
+  color: var(--color-red, #e05c5c);
+}
+.a4p-img-status-pill.collided {
+  color: var(--color-red, #e05c5c);
+  background: color-mix(in srgb, var(--color-red, #e05c5c) 14%, transparent);
+}
+.a4p-img-preview-warn {
+  color: var(--color-red, #e05c5c);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.45;
+}
+.a4p-image-collision-modal {
+  width: min(760px, 92vw);
+}
+.a4p-image-collision-group {
+  margin: 14px 0 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.a4p-image-collision-group h4 {
+  margin: 0 0 10px;
+  word-break: break-all;
+}
+.a4p-image-collision-group h5 {
+  margin: 14px 0 6px;
+}
+.a4p-image-collision-now,
+.a4p-image-collision-member,
+.a4p-image-collision-link {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+}
+.a4p-image-collision-now {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+.a4p-image-collision-now-text {
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+}
+.a4p-image-collision-thumb {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--background-secondary-alt, var(--background-secondary));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+.a4p-image-collision-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.a4p-image-collision-info {
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+}
+.a4p-image-collision-member.is-disabled {
+  opacity: 0.6;
+}
+.a4p-image-collision-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-ui-small);
+  margin: 2px 0;
+}
+.a4p-image-collision-link select {
+  max-width: 46%;
+  flex-shrink: 0;
+}

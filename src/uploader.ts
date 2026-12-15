@@ -472,6 +472,60 @@ export class Uploader {
     };
   }
 
+  // ─── 겹친 주소 복구 (0.3.1) ──────────────────────────────────────────
+
+  /**
+   * 로컬 파일이 이 항목으로 올린 바이트 그대로인가.
+   * 0.3.0+ 항목은 저장 바이트 해시로, 0.2.x 변환 항목은 hash(= 저장 바이트)로,
+   * 0.2.x 붙여넣기 항목은 압축하지 않았으면 hash, 압축했으면 크기·수정 시각으로 판정한다.
+   */
+  isLocalOriginal(entry: ManifestEntry, file: TFile, bytesHash: string): boolean {
+    if (entry.storedHash) return entry.storedHash === bytesHash;
+    if (entry.origin === "convert") return entry.hash === bytesHash;
+    return entry.hash === bytesHash || this.legacyUnchanged(entry, file);
+  }
+
+  /**
+   * 겹친 주소의 항목을 로컬 원본 바이트로 새 주소에 다시 올린다.
+   * 새 키는 조건부 PUT으로 올리고, 성공했을 때만 항목의 주소를 바꾼다(실패하면 항목은 그대로 — 고장 난 주소를 남기지 않는다).
+   * 예전 키는 formerR2Keys에 기록만 하고 서버 객체는 지우지 않는다.
+   */
+  async reuploadToNewKey(
+    entry: ManifestEntry,
+    buf: ArrayBuffer,
+  ): Promise<{ ok: true; url: string; r2Key: string } | { ok: false; error: string }> {
+    const { manifestStore, r2 } = this.plugin;
+    const bytesHash = await sha256Hex(buf);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const key = this.uniqueKey(new Date(entry.createdAt), fileNameOf(entry));
+      const url = r2.publicUrl(key);
+      this.inflightKeys.add(key);
+      try {
+        await r2.putObject(key, buf, entry.mime, { ifNoneMatch: true });
+      } catch (e) {
+        if (!(e instanceof R2KeyExistsError)) return { ok: false, error: errText(e) };
+        const remote = await r2.fetchPublic(url);
+        const sameBytes = !!remote && (await sha256Hex(remote)) === bytesHash;
+        if (!sameBytes) {
+          if (attempt === 0) continue;
+          return { ok: false, error: "새 주소가 계속 겹쳐 올리지 못했습니다." };
+        }
+      } finally {
+        this.inflightKeys.delete(key);
+      }
+      const current = manifestStore.get(entry.id) ?? entry;
+      manifestStore.update(entry.id, {
+        r2Key: key,
+        url,
+        storedHash: bytesHash,
+        formerR2Keys: [...(current.formerR2Keys ?? []), current.r2Key],
+        repairedAt: Date.now(),
+      });
+      return { ok: true, url, r2Key: key };
+    }
+    return { ok: false, error: "업로드를 마치지 못했습니다." };
+  }
+
   private markFailed(entry: ManifestEntry, e: unknown, transient: boolean): UploadOutcome {
     if (!transient) this.plugin.manifestStore.update(entry.id, { status: "failed" });
     return {

@@ -8,6 +8,7 @@ import { fileNameOf } from "./uploader";
 import { ImagePreviewModal, STATUS_LABEL } from "./preview-modal";
 import { isReportNote } from "./commands";
 import { DeleteImageModal } from "./delete-modal";
+import { COLLIDED_HINT, COLLIDED_INSERT_REFUSED } from "./collision-plan";
 
 export const VIEW_TYPE_A4P_IMAGE_GALLERY = "a4p-image-gallery-view";
 
@@ -318,7 +319,7 @@ export class GalleryView extends ItemView {
             return;
           }
           if (this.plugin.manifestStore.isCollided(entry)) {
-            new Notice("이 이미지의 주소는 0.2.x 때 다른 이미지와 겹쳐 다른 그림을 보여 줄 수 있어 넣지 않았습니다. (복구가 필요합니다)", 10000);
+            new Notice(COLLIDED_INSERT_REFUSED, 10000);
             return;
           }
           insertAtEditor(this.app, `![${stemOf(name)}](${entry.url})`);
@@ -533,6 +534,12 @@ export class GalleryView extends ItemView {
       setIcon(badge, entry.status === "failed" ? "alert-triangle" : "clock");
       badge.title = entry.status === "failed" ? "업로드 실패 — '실패한 업로드 재시도' 명령으로 복구" : "업로드 대기 중";
     }
+    if (this.plugin.manifestStore.isCollided(entry)) {
+      card.addClass("is-collided");
+      const badge = thumbWrap.createDiv({ cls: "a4p-img-badge collided" });
+      setIcon(badge, "alert-octagon");
+      badge.title = COLLIDED_HINT;
+    }
 
     // 호버 시 나타나는 빠른 액션 (삽입 / URL 복사 / 삭제)
     const quick = thumbWrap.createDiv({ cls: "a4p-img-quick" });
@@ -594,6 +601,11 @@ export class GalleryView extends ItemView {
       cls: `a4p-img-status-pill ${entry.status}`,
       text: STATUS_LABEL[entry.status] ?? entry.status,
     });
+    if (this.plugin.manifestStore.isCollided(entry)) {
+      row.addClass("is-collided");
+      const pill = row.createSpan({ cls: "a4p-img-status-pill collided", text: "주소 겹침" });
+      pill.title = COLLIDED_HINT;
+    }
 
     const actions = row.createDiv({ cls: "a4p-img-listrow-actions" });
     for (const action of this.entryActions(entry)) {

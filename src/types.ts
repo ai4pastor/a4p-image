@@ -49,6 +49,13 @@ export interface ManifestEntry {
    * 로컬 백업이 없을 때 갤러리·대체 텍스트가 식별자까지 보이지 않게 따로 둔다.
    */
   name?: string;
+  /**
+   * (0.3.1+, 선택) 겹친 주소 복구로 떠나온 예전 R2 키들 — 기록용. 예전 객체는 지우지 않는다
+   * (다른 항목이 아직 그 주소의 주인이거나, 공유한 웹 페이지가 그 주소를 쓸 수 있다).
+   */
+  formerR2Keys?: string[];
+  /** (0.3.1+, 선택) 겹친 주소 복구로 새 주소에 다시 올린 시각 */
+  repairedAt?: number;
 }
 
 export interface ManifestData {

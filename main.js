@@ -22,7 +22,7 @@ __export(main_exports, {
   default: () => A4pImagePlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian24 = require("obsidian");
+var import_obsidian26 = require("obsidian");
 
 // src/settings.ts
 var import_obsidian2 = require("obsidian");
@@ -213,8 +213,8 @@ function makeImageBaseName(date, rand) {
   return `img-${y}${m}${d}-${hh}${mm}${ss}-${rand}`;
 }
 function makeNamedBaseName(originalName, rand) {
-  const stem = sanitizeFilename(stemOf(originalName));
-  return stem ? `${stem}-${rand}` : `img-${rand}`;
+  const stem2 = sanitizeFilename(stemOf(originalName));
+  return stem2 ? `${stem2}-${rand}` : `img-${rand}`;
 }
 function makeR2Key(prefix, date, filename, uid) {
   const y = date.getFullYear();
@@ -330,9 +330,9 @@ function protectionForIncoming(originalName, targetFolder, settings) {
   var _a;
   return (_a = originalName ? matchProtectedName(originalName, settings.protectPrefixes) : null) != null ? _a : matchProtectedFolder(targetFolder, settings.protectFolders);
 }
-function numberOf(name, stem, settings) {
+function numberOf(name, stem2, settings) {
   const n = nameKey(name);
-  const s = nameKey(stem);
+  const s = nameKey(stem2);
   if (n === s || n.startsWith(`${s}.`))
     return 0;
   const d = escapeRegExp(nameKey(cleanDelimiter(settings.delimiter)));
@@ -346,14 +346,14 @@ function numberOf(name, stem, settings) {
 function isNumberingCandidate(name, imageExts) {
   return imageExts.includes(extOf(name));
 }
-function nextNumberedName(stem, ext, taken, settings, imageExts = DEFAULT_IMAGE_EXTS) {
+function nextNumberedName(stem2, ext, taken, settings, imageExts = DEFAULT_IMAGE_EXTS) {
   const delimiter = cleanDelimiter(settings.delimiter);
   let max = 0;
   let baseTaken = false;
   for (const name of taken) {
     if (!isNumberingCandidate(name, imageExts))
       continue;
-    const n = numberOf(name, stem, settings);
+    const n = numberOf(name, stem2, settings);
     if (n === null)
       continue;
     if (n === 0)
@@ -362,23 +362,23 @@ function nextNumberedName(stem, ext, taken, settings, imageExts = DEFAULT_IMAGE_
       max = Math.max(max, n);
   }
   const takenKeys = new Set(taken.map(nameKey));
-  const plain = `${stem}.${ext}`;
+  const plain = `${stem2}.${ext}`;
   if (!settings.numberFirst && !baseTaken && max === 0 && !takenKeys.has(nameKey(plain)))
     return plain;
   for (let n = max + 1; n < max + 1e4; n++) {
-    const candidate = settings.numberAtStart ? `${n}${delimiter}${stem}.${ext}` : `${stem}${delimiter}${n}.${ext}`;
+    const candidate = settings.numberAtStart ? `${n}${delimiter}${stem2}.${ext}` : `${stem2}${delimiter}${n}.${ext}`;
     if (!takenKeys.has(nameKey(candidate)))
       return candidate;
   }
-  return `${stem}${delimiter}${randSuffix(6)}.${ext}`;
+  return `${stem2}${delimiter}${randSuffix(6)}.${ext}`;
 }
-function keepOriginal(stem, ext, taken, delimiter, imageExts) {
-  const plain = `${stem}.${ext}`;
+function keepOriginal(stem2, ext, taken, delimiter, imageExts) {
+  const plain = `${stem2}.${ext}`;
   const takenKeys = new Set(taken.map(nameKey));
   if (!takenKeys.has(nameKey(plain)))
     return { name: plain, conflict: false };
   return {
-    name: nextNumberedName(stem, ext, taken, { delimiter, numberAtStart: false, numberFirst: false }, imageExts),
+    name: nextNumberedName(stem2, ext, taken, { delimiter, numberAtStart: false, numberFirst: false }, imageExts),
     conflict: true
   };
 }
@@ -388,10 +388,10 @@ function isTimestampName(fileName) {
 function matchesPasteRule(fileName, notePath, settings) {
   if (settings.scheme === "timestamp")
     return isTimestampName(fileName);
-  const stem = noteStemFor(notePath, settings);
-  if (!stem)
+  const stem2 = noteStemFor(notePath, settings);
+  if (!stem2)
     return false;
-  const n = numberOf(fileName, stem, settings);
+  const n = numberOf(fileName, stem2, settings);
   if (n === null)
     return false;
   return n > 0 || !settings.numberFirst;
@@ -428,8 +428,8 @@ function pasteRuleName(req, settings, rand) {
       reason: "\uC774\uBBF8\uC9C0\uB97C \uB123\uC740 \uB178\uD2B8\uB97C \uD655\uC815\uD560 \uC218 \uC5C6\uC5B4 \uC2DC\uAC04 \uAE30\uBC18 \uC774\uB984\uC744 \uC37C\uC2B5\uB2C8\uB2E4."
     };
   }
-  const stem = noteStemFor(req.notePath, settings);
-  if (!stem) {
+  const stem2 = noteStemFor(req.notePath, settings);
+  if (!stem2) {
     return {
       name: timestampName(req, rand),
       rule: "fallback-timestamp",
@@ -437,7 +437,7 @@ function pasteRuleName(req, settings, rand) {
     };
   }
   return {
-    name: nextNumberedName(stem, req.ext, req.taken, settings, (_a = req.imageExts) != null ? _a : DEFAULT_IMAGE_EXTS),
+    name: nextNumberedName(stem2, req.ext, req.taken, settings, (_a = req.imageExts) != null ? _a : DEFAULT_IMAGE_EXTS),
     rule: "note-template"
   };
 }
@@ -679,12 +679,12 @@ function importPirRules(pir) {
   };
 }
 function pirExamples(pir, noteTitle, ext = "png") {
-  const stem = pir.imageNamePattern.includes("{{fileName}}") ? pir.imageNamePattern.split("{{fileName}}").join(noteTitle) : pir.imageNamePattern;
+  const stem2 = pir.imageNamePattern.includes("{{fileName}}") ? pir.imageNamePattern.split("{{fileName}}").join(noteTitle) : pir.imageNamePattern;
   const d = pir.dupNumberDelimiter;
-  const numbered = (n) => pir.dupNumberAtStart ? `${n}${d}${stem}.${ext}` : `${stem}${d}${n}.${ext}`;
+  const numbered = (n) => pir.dupNumberAtStart ? `${n}${d}${stem2}.${ext}` : `${stem2}${d}${n}.${ext}`;
   if (pir.dupNumberAlways)
     return [numbered(1), numbered(2)];
-  return [`${stem}.${ext}`, numbered(1)];
+  return [`${stem2}.${ext}`, numbered(1)];
 }
 function pirRiskNotes(pir, enabled) {
   if (!enabled)
@@ -1362,8 +1362,8 @@ var ManifestStore = class {
     return id in this.data.entries;
   }
   /** 겹치지 않는 새 항목 ID — 읽기 쉬운 앞부분 + 암호 난수 10자 */
-  newEntryId(stem) {
-    const head = stem.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 40) || "img";
+  newEntryId(stem2) {
+    const head = stem2.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 40) || "img";
     for (; ; ) {
       const id = `${head}-${secureRandomId(10)}`;
       if (!this.has(id))
@@ -1728,13 +1728,13 @@ function escapeAlt(text) {
 }
 function markdownImageText(filename, url, alt, opts = {}) {
   const bar = opts.inTable ? "\\|" : "|";
-  const stem = stemOf(filename);
+  const stem2 = stemOf(filename);
   const parts = (alt != null ? alt : "").split(/\\?\|/).map((p) => p.trim()).filter((p) => p.length > 0);
   let altText;
   if (parts.length === 0) {
-    altText = escapeAlt(stem);
+    altText = escapeAlt(stem2);
   } else if (parts.length === 1 && isSizeSpec(parts[0])) {
-    altText = `${escapeAlt(stem)}${bar}${parts[0]}`;
+    altText = `${escapeAlt(stem2)}${bar}${parts[0]}`;
   } else {
     altText = parts.map(escapeAlt).join(bar);
   }
@@ -2359,6 +2359,59 @@ var Uploader = class {
       localPath: current.localPath,
       notices: []
     };
+  }
+  // ─── 겹친 주소 복구 (0.3.1) ──────────────────────────────────────────
+  /**
+   * 로컬 파일이 이 항목으로 올린 바이트 그대로인가.
+   * 0.3.0+ 항목은 저장 바이트 해시로, 0.2.x 변환 항목은 hash(= 저장 바이트)로,
+   * 0.2.x 붙여넣기 항목은 압축하지 않았으면 hash, 압축했으면 크기·수정 시각으로 판정한다.
+   */
+  isLocalOriginal(entry, file, bytesHash) {
+    if (entry.storedHash)
+      return entry.storedHash === bytesHash;
+    if (entry.origin === "convert")
+      return entry.hash === bytesHash;
+    return entry.hash === bytesHash || this.legacyUnchanged(entry, file);
+  }
+  /**
+   * 겹친 주소의 항목을 로컬 원본 바이트로 새 주소에 다시 올린다.
+   * 새 키는 조건부 PUT으로 올리고, 성공했을 때만 항목의 주소를 바꾼다(실패하면 항목은 그대로 — 고장 난 주소를 남기지 않는다).
+   * 예전 키는 formerR2Keys에 기록만 하고 서버 객체는 지우지 않는다.
+   */
+  async reuploadToNewKey(entry, buf) {
+    var _a, _b;
+    const { manifestStore, r2 } = this.plugin;
+    const bytesHash = await sha256Hex(buf);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const key = this.uniqueKey(new Date(entry.createdAt), fileNameOf(entry));
+      const url = r2.publicUrl(key);
+      this.inflightKeys.add(key);
+      try {
+        await r2.putObject(key, buf, entry.mime, { ifNoneMatch: true });
+      } catch (e) {
+        if (!(e instanceof R2KeyExistsError))
+          return { ok: false, error: errText(e) };
+        const remote = await r2.fetchPublic(url);
+        const sameBytes = !!remote && await sha256Hex(remote) === bytesHash;
+        if (!sameBytes) {
+          if (attempt === 0)
+            continue;
+          return { ok: false, error: "\uC0C8 \uC8FC\uC18C\uAC00 \uACC4\uC18D \uACB9\uCCD0 \uC62C\uB9AC\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4." };
+        }
+      } finally {
+        this.inflightKeys.delete(key);
+      }
+      const current = (_a = manifestStore.get(entry.id)) != null ? _a : entry;
+      manifestStore.update(entry.id, {
+        r2Key: key,
+        url,
+        storedHash: bytesHash,
+        formerR2Keys: [...(_b = current.formerR2Keys) != null ? _b : [], current.r2Key],
+        repairedAt: Date.now()
+      });
+      return { ok: true, url, r2Key: key };
+    }
+    return { ok: false, error: "\uC5C5\uB85C\uB4DC\uB97C \uB9C8\uCE58\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4." };
   }
   markFailed(entry, e, transient) {
     if (!transient)
@@ -3028,7 +3081,7 @@ async function mapPool(items, limit, fn) {
 }
 
 // src/gallery-view.ts
-var import_obsidian16 = require("obsidian");
+var import_obsidian18 = require("obsidian");
 
 // src/insert.ts
 var import_obsidian9 = require("obsidian");
@@ -3077,7 +3130,7 @@ function insertAtEditor(app, text) {
 }
 
 // src/preview-modal.ts
-var import_obsidian15 = require("obsidian");
+var import_obsidian17 = require("obsidian");
 
 // src/commands.ts
 var import_obsidian13 = require("obsidian");
@@ -4030,13 +4083,523 @@ var DeleteImageFinalModal = class extends import_obsidian14.Modal {
   }
 };
 
+// src/collision-plan.ts
+var COLLIDED_HINT = "\uC8FC\uC18C \uACB9\uCE68 \u2014 0.2.x \uB54C \uB2E4\uB978 \uC774\uBBF8\uC9C0\uC640 \uAC19\uC740 R2 \uC8FC\uC18C\uC5D0 \uC62C\uB77C\uAC00 \uB2E4\uB978 \uADF8\uB9BC\uC774 \uBCF4\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uBA85\uB839 '\uC8FC\uC18C\uAC00 \uACB9\uCE5C \uC774\uBBF8\uC9C0 \uBCF5\uAD6C'\uB85C \uACE0\uCE58\uC138\uC694.";
+var COLLIDED_INSERT_REFUSED = "\uC774 \uC774\uBBF8\uC9C0\uC758 \uC8FC\uC18C\uB294 0.2.x \uB54C \uB2E4\uB978 \uC774\uBBF8\uC9C0\uC640 \uACB9\uCCD0 \uB2E4\uB978 \uADF8\uB9BC\uC744 \uBCF4\uC5EC \uC904 \uC218 \uC788\uC5B4 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uBA85\uB839 '\uC8FC\uC18C\uAC00 \uACB9\uCE5C \uC774\uBBF8\uC9C0 \uBCF5\uAD6C'\uB85C \uBA3C\uC800 \uACE0\uCE58\uC138\uC694.";
+var uploadedOrder = (e) => {
+  var _a;
+  return (_a = e.uploadedAt) != null ? _a : e.createdAt;
+};
+function findCollisionGroups(entries, contentId) {
+  var _a;
+  const byKey = /* @__PURE__ */ new Map();
+  for (const e of entries) {
+    if (!e.r2Key || e.status !== "uploaded")
+      continue;
+    const list = (_a = byKey.get(e.r2Key)) != null ? _a : [];
+    list.push(e);
+    byKey.set(e.r2Key, list);
+  }
+  const groups = [];
+  for (const [r2Key, list] of byKey) {
+    if (list.length < 2 || new Set(list.map(contentId)).size < 2)
+      continue;
+    const sorted = [...list].sort((a, b) => uploadedOrder(a) - uploadedOrder(b) || a.createdAt - b.createdAt);
+    const urls = [...new Set(sorted.map((e) => e.url).filter(Boolean))].reverse();
+    groups.push({ r2Key, url: sorted[sorted.length - 1].url, urls, entries: sorted });
+  }
+  return groups.sort((a, b) => a.r2Key.localeCompare(b.r2Key));
+}
+function planMembers(group, evidence, remoteHash) {
+  return group.entries.map((e) => {
+    const ev = evidence.get(e.id);
+    if (remoteHash && (ev == null ? void 0 : ev.localHash) === remoteHash)
+      return { kind: "owner", entryId: e.id };
+    if (!ev || ev.localHash === null) {
+      return { kind: "unrecoverable", entryId: e.id, reason: "\uB85C\uCEEC \uC6D0\uBCF8\uC774 \uC5C6\uC5B4 \uC774 \uADF8\uB9BC\uC744 \uB418\uC0B4\uB9B4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4." };
+    }
+    if (!ev.localIsOriginal) {
+      return { kind: "unrecoverable", entryId: e.id, reason: "\uB85C\uCEEC \uD30C\uC77C\uC774 \uC5C5\uB85C\uB4DC \uB4A4 \uBC14\uB010 \uAC83 \uAC19\uC544 \uC790\uB3D9\uC73C\uB85C \uC62C\uB9AC\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4." };
+    }
+    return { kind: "reupload", entryId: e.id };
+  });
+}
+function codeRanges(text) {
+  var _a, _b;
+  const ranges = [];
+  const fence = /^( {0,3})(`{3,}|~{3,})[^\n]*$/gm;
+  let open = null;
+  for (const m of text.matchAll(fence)) {
+    const at = (_a = m.index) != null ? _a : 0;
+    const marker = m[2];
+    if (!open) {
+      open = { start: at, marker };
+    } else if (marker[0] === open.marker[0] && marker.length >= open.marker.length && m[0].trim() === marker) {
+      ranges.push([open.start, at + m[0].length]);
+      open = null;
+    }
+  }
+  if (open)
+    ranges.push([open.start, text.length]);
+  const inFence = (i) => ranges.some(([a, b]) => i >= a && i < b);
+  for (const m of text.matchAll(/``[^\n]+?``|`[^`\n]+`/g)) {
+    const at = (_b = m.index) != null ? _b : 0;
+    if (!inFence(at))
+      ranges.push([at, at + m[0].length]);
+  }
+  return ranges;
+}
+var lineAt = (text, offset) => {
+  let line = 1;
+  for (let i = 0; i < offset; i++)
+    if (text.charCodeAt(i) === 10)
+      line++;
+  return line;
+};
+var URL_CHAR = /[A-Za-z0-9%._~\-/?#=&+]/;
+function findUrlOccurrences(text, urls) {
+  var _a;
+  const code = codeRanges(text);
+  const inCode = (i) => code.some(([a, b]) => i >= a && i < b);
+  const wanted = new Set(urls.filter(Boolean));
+  const out = [];
+  const taken = /* @__PURE__ */ new Set();
+  const image = /!\[([^\]\n]*)\]\(\s*(<)?([^)\s>]+)>?(?:\s+"[^"\n]*")?\s*\)/g;
+  for (const m of text.matchAll(image)) {
+    const target = m[3];
+    if (!wanted.has(target))
+      continue;
+    const at = (_a = m.index) != null ? _a : 0;
+    if (inCode(at))
+      continue;
+    const start = at + m[0].indexOf(target, 2 + m[1].length);
+    taken.add(start);
+    out.push({ start, end: start + target.length, url: target, kind: "image", alt: m[1], line: lineAt(text, start) });
+  }
+  for (const url of wanted) {
+    let from = 0;
+    for (; ; ) {
+      const start = text.indexOf(url, from);
+      if (start < 0)
+        break;
+      from = start + url.length;
+      if (taken.has(start) || inCode(start))
+        continue;
+      const next = text.charAt(start + url.length);
+      if (next && URL_CHAR.test(next))
+        continue;
+      out.push({ start, end: start + url.length, url, kind: "other", alt: null, line: lineAt(text, start) });
+    }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+var normalizeName = (s) => s.normalize("NFC").trim().toLowerCase();
+var stem = (name) => {
+  var _a;
+  const base = (_a = name.split("/").pop()) != null ? _a : name;
+  const dot = base.lastIndexOf(".");
+  return dot > 0 ? base.slice(0, dot) : base;
+};
+function memberNames(entry) {
+  const names = /* @__PURE__ */ new Set();
+  if (entry.localPath)
+    names.add(stem(entry.localPath));
+  if (entry.name)
+    names.add(stem(entry.name));
+  return [...names].filter(Boolean);
+}
+function guessTarget(alt, members) {
+  if (!alt)
+    return null;
+  const pipe = alt.lastIndexOf("|");
+  const head = pipe >= 0 && /^\s*\d+(x\d+)?\s*$/.test(alt.slice(pipe + 1)) ? alt.slice(0, pipe).replace(/\\$/, "") : alt;
+  const key = normalizeName(head);
+  if (!key)
+    return null;
+  const hits = members.filter((m) => m.names.some((n) => normalizeName(n) === key));
+  return hits.length === 1 ? hits[0].entryId : null;
+}
+
+// src/collision-modal.ts
+var import_obsidian16 = require("obsidian");
+
+// src/collision-repair.ts
+var import_obsidian15 = require("obsidian");
+async function fetchFirst(plugin, urls) {
+  for (const url of urls) {
+    const got = await plugin.r2.fetchPublic(url);
+    if (got)
+      return got;
+  }
+  return null;
+}
+async function scanCollisions(plugin) {
+  var _a, _b, _c;
+  const { manifestStore, app, uploader } = plugin;
+  const groups = findCollisionGroups(manifestStore.all(), contentIdOf);
+  const scanned = [];
+  for (const group of groups) {
+    const remoteBytes = await fetchFirst(plugin, group.urls);
+    const remoteHash = remoteBytes ? await sha256Hex(remoteBytes) : null;
+    const evidence = /* @__PURE__ */ new Map();
+    const bytesOf = /* @__PURE__ */ new Map();
+    for (const entry of group.entries) {
+      const file = entry.localPath ? app.vault.getAbstractFileByPath(entry.localPath) : null;
+      if (!(file instanceof import_obsidian15.TFile)) {
+        evidence.set(entry.id, { localHash: null, localIsOriginal: false });
+        continue;
+      }
+      const buf = await app.vault.readBinary(file);
+      const hash = await sha256Hex(buf);
+      bytesOf.set(entry.id, buf);
+      evidence.set(entry.id, { localHash: hash, localIsOriginal: uploader.isLocalOriginal(entry, file, hash) });
+    }
+    const plans = planMembers(group, evidence, remoteHash);
+    const members = group.entries.map((entry, i) => {
+      var _a2, _b2, _c2;
+      return {
+        entry,
+        plan: plans[i],
+        name: fileNameOf(entry),
+        localHash: (_b2 = (_a2 = evidence.get(entry.id)) == null ? void 0 : _a2.localHash) != null ? _b2 : null,
+        bytes: (_c2 = bytesOf.get(entry.id)) != null ? _c2 : null
+      };
+    });
+    const owner = members.find((m) => m.plan.kind === "owner");
+    scanned.push({ group, remoteBytes, remoteHash, ownerId: (_a = owner == null ? void 0 : owner.entry.id) != null ? _a : null, members, links: [], others: [] });
+  }
+  const notes = /* @__PURE__ */ new Map();
+  if (scanned.length === 0)
+    return { groups: scanned, notes };
+  const urlToGroup = /* @__PURE__ */ new Map();
+  for (const g of scanned)
+    for (const url of g.group.urls)
+      urlToGroup.set(url, g);
+  const allUrls = [...urlToGroup.keys()];
+  for (const md of app.vault.getMarkdownFiles()) {
+    const cached = await app.vault.cachedRead(md);
+    if (!allUrls.some((u) => cached.includes(u)))
+      continue;
+    const text = await app.vault.read(md);
+    const occs = findUrlOccurrences(text, allUrls);
+    if (occs.length === 0)
+      continue;
+    notes.set(md.path, text);
+    const lines = text.split("\n");
+    for (const occ of occs) {
+      const g = urlToGroup.get(occ.url);
+      if (!g)
+        continue;
+      const candidates = g.members.filter((m) => m.plan.kind !== "unrecoverable").map((m) => ({ entryId: m.entry.id, names: memberNames(m.entry) }));
+      const guessed = occ.kind === "image" ? guessTarget(occ.alt, candidates) : null;
+      const guessedPlan = (_b = g.members.find((m) => m.entry.id === guessed)) == null ? void 0 : _b.plan.kind;
+      const link = {
+        id: `${md.path}#${occ.start}`,
+        notePath: md.path,
+        occ,
+        context: ((_c = lines[occ.line - 1]) != null ? _c : "").trim().slice(0, 200),
+        // 주인을 가리키면 이미 맞는 그림 — 그대로 둔다
+        defaultTarget: guessed && guessedPlan === "reupload" ? guessed : null
+      };
+      (occ.kind === "image" ? g.links : g.others).push(link);
+    }
+  }
+  return { groups: scanned, notes };
+}
+function defaultChoices(scan) {
+  const reupload = /* @__PURE__ */ new Set();
+  const targets = /* @__PURE__ */ new Map();
+  for (const g of scan.groups) {
+    for (const m of g.members)
+      if (m.plan.kind === "reupload")
+        reupload.add(m.entry.id);
+    for (const l of g.links)
+      if (l.defaultTarget)
+        targets.set(l.id, l.defaultTarget);
+  }
+  return { reupload, targets };
+}
+async function executeCollisionRepair(plugin, scan, choices) {
+  var _a, _b;
+  const { manifestStore, app, uploader } = plugin;
+  const report = { reuploaded: [], failed: [], linksChanged: 0, notesSkipped: [], groupsSkipped: [] };
+  const newUrl = /* @__PURE__ */ new Map();
+  for (const g of scan.groups) {
+    const nowRemote = await fetchFirst(plugin, g.group.urls);
+    const nowHash = nowRemote ? await sha256Hex(nowRemote) : null;
+    if (nowHash !== g.remoteHash) {
+      report.groupsSkipped.push(g.group.r2Key);
+      continue;
+    }
+    for (const m of g.members) {
+      if (m.plan.kind !== "reupload" || !choices.reupload.has(m.entry.id))
+        continue;
+      const current = manifestStore.get(m.entry.id);
+      if (!current || current.r2Key !== g.group.r2Key) {
+        report.failed.push({ name: m.name, error: "\uBBF8\uB9AC \uBCF8 \uB4A4 \uAE30\uB85D\uC774 \uBC14\uB00C\uC5B4 \uAC74\uB108\uB701\uB2C8\uB2E4." });
+        continue;
+      }
+      const file = current.localPath ? app.vault.getAbstractFileByPath(current.localPath) : null;
+      if (!(file instanceof import_obsidian15.TFile)) {
+        report.failed.push({ name: m.name, error: "\uB85C\uCEEC \uC6D0\uBCF8\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4." });
+        continue;
+      }
+      const buf = await app.vault.readBinary(file);
+      if (await sha256Hex(buf) !== m.localHash) {
+        report.failed.push({ name: m.name, error: "\uBBF8\uB9AC \uBCF8 \uB4A4 \uB85C\uCEEC \uC6D0\uBCF8\uC774 \uBC14\uB00C\uC5B4 \uAC74\uB108\uB701\uB2C8\uB2E4." });
+        continue;
+      }
+      const res = await uploader.reuploadToNewKey(current, buf);
+      if (res.ok) {
+        newUrl.set(m.entry.id, res.url);
+        report.reuploaded.push({ name: m.name, url: res.url });
+      } else {
+        report.failed.push({ name: m.name, error: res.error });
+      }
+    }
+    if (g.ownerId && g.remoteHash) {
+      const owner = manifestStore.get(g.ownerId);
+      if (owner && owner.r2Key === g.group.r2Key && owner.storedHash !== g.remoteHash) {
+        manifestStore.update(owner.id, { storedHash: g.remoteHash });
+      }
+    }
+  }
+  const byNote = /* @__PURE__ */ new Map();
+  for (const g of scan.groups) {
+    for (const link of g.links) {
+      const target = choices.targets.get(link.id);
+      const url = target ? newUrl.get(target) : void 0;
+      if (!url)
+        continue;
+      const list = (_a = byNote.get(link.notePath)) != null ? _a : [];
+      list.push({ start: link.occ.start, end: link.occ.end, original: link.occ.url, replacement: url });
+      byNote.set(link.notePath, list);
+    }
+  }
+  for (const [path, replacements] of byNote) {
+    const note = app.vault.getAbstractFileByPath(path);
+    const expected = scan.notes.get(path);
+    if (!(note instanceof import_obsidian15.TFile) || expected === void 0) {
+      report.notesSkipped.push(path);
+      continue;
+    }
+    const res = await applyToNote(app, note, expected, replacements);
+    if (res.status === "applied")
+      report.linksChanged += res.count;
+    else
+      report.notesSkipped.push(path);
+  }
+  await manifestStore.flush();
+  (_b = plugin.refreshGalleryViews) == null ? void 0 : _b.call(plugin);
+  return report;
+}
+
+// src/collision-modal.ts
+async function openCollisionRepair(plugin) {
+  if (!plugin.r2.isConfigured()) {
+    new import_obsidian16.Notice("R2 \uC124\uC815\uC774 \uC5C6\uC5B4 \uB2E4\uC2DC \uC62C\uB9B4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uC124\uC815\uC5D0\uC11C R2 \uC815\uBCF4\uB97C \uC785\uB825\uD558\uC138\uC694.");
+    return;
+  }
+  const busy = new import_obsidian16.Notice("A4P Image: \uACB9\uCE5C \uC8FC\uC18C\uB97C \uCC3E\uB294 \uC911\u2026", 0);
+  let scan;
+  try {
+    scan = await scanCollisions(plugin);
+  } catch (e) {
+    new import_obsidian16.Notice(`\uACB9\uCE5C \uC8FC\uC18C\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${e instanceof Error ? e.message : String(e)}`);
+    return;
+  } finally {
+    busy.hide();
+  }
+  if (scan.groups.length === 0) {
+    new import_obsidian16.Notice("\uC8FC\uC18C\uAC00 \uACB9\uCE5C \uC774\uBBF8\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
+    return;
+  }
+  new CollisionRepairModal(plugin.app, plugin, scan).open();
+}
+var lastSegment = (key) => {
+  var _a;
+  return (_a = key.split("/").pop()) != null ? _a : key;
+};
+var CollisionRepairModal = class extends import_obsidian16.Modal {
+  constructor(app, plugin, scan) {
+    super(app);
+    this.plugin = plugin;
+    this.scan = scan;
+    this.objectUrls = [];
+    this.running = false;
+    this.choices = defaultChoices(scan);
+  }
+  onOpen() {
+    this.modalEl.addClass("a4p-image-collision-modal");
+    this.render();
+  }
+  onClose() {
+    this.revoke();
+    this.contentEl.empty();
+  }
+  revoke() {
+    for (const u of this.objectUrls)
+      URL.revokeObjectURL(u);
+    this.objectUrls = [];
+  }
+  thumb(parent, bytes, mime, alt) {
+    const box = parent.createDiv({ cls: "a4p-image-collision-thumb" });
+    if (!bytes) {
+      box.setText("\uC5C6\uC74C");
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    this.objectUrls.push(url);
+    box.createEl("img", { attr: { src: url, alt } });
+  }
+  render() {
+    this.revoke();
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl("h3", { text: "\uC8FC\uC18C\uAC00 \uACB9\uCE5C \uC774\uBBF8\uC9C0 \uBCF5\uAD6C" });
+    contentEl.createEl("p", {
+      cls: "a4p-image-settings-status-line",
+      text: "0.2.x \uB54C \uC11C\uB85C \uB2E4\uB978 \uC774\uBBF8\uC9C0\uAC00 \uAC19\uC740 R2 \uC8FC\uC18C\uC5D0 \uB36E\uC5B4\uC368\uC9C4 \uBB36\uC74C\uC785\uB2C8\uB2E4. \uC9C0\uAE08 \uADF8 \uC8FC\uC18C\uC5D0 \uBCF4\uC774\uB294 \uADF8\uB9BC\uC758 \uC6D0\uBCF8\uC740 \uC8FC\uC18C\uB97C \uADF8\uB300\uB85C \uB450\uACE0, \uB098\uBA38\uC9C0\uB294 \uB85C\uCEEC \uC6D0\uBCF8\uC744 \uC0C8 \uC8FC\uC18C\uB85C \uB2E4\uC2DC \uC62C\uB9BD\uB2C8\uB2E4. \uB178\uD2B8 \uC18D \uB9C1\uD06C\uB294 \uC544\uB798\uC5D0\uC11C \uACE0\uB978 \uADF8\uB9BC\uC73C\uB85C\uB9CC \uBC14\uAFC9\uB2C8\uB2E4. \uC608\uC804 \uC8FC\uC18C\uC758 \uAC1D\uCCB4\uC640 \uB85C\uCEEC \uD30C\uC77C\uC740 \uC9C0\uC6B0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+    });
+    for (const g of this.scan.groups)
+      this.renderGroup(contentEl, g);
+    contentEl.createDiv({ cls: "a4p-image-modal-buttons a4p-image-collision-buttons" });
+    this.renderButtons();
+  }
+  renderGroup(parent, g) {
+    var _a, _b, _c, _d;
+    const box = parent.createDiv({ cls: "a4p-image-collision-group" });
+    box.createEl("h4", { text: `${lastSegment(g.group.r2Key)} \u2014 \uC774\uBBF8\uC9C0 ${g.members.length}\uC7A5\uC774 \uD55C \uC8FC\uC18C\uB97C \uAC19\uC774 \uC500` });
+    const now = box.createDiv({ cls: "a4p-image-collision-now" });
+    const mime = (_b = (_a = g.members[0]) == null ? void 0 : _a.entry.mime) != null ? _b : "image/webp";
+    this.thumb(now, g.remoteBytes, mime, "\uC9C0\uAE08 \uC8FC\uC18C\uC758 \uADF8\uB9BC");
+    const owner = g.members.find((m) => m.entry.id === g.ownerId);
+    now.createDiv({
+      cls: "a4p-image-collision-now-text",
+      text: !g.remoteBytes ? "\uC9C0\uAE08 \uC774 \uC8FC\uC18C\uC758 \uADF8\uB9BC\uC744 \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 \u2014 \uC8FC\uC18C\uB294 \uADF8\uB300\uB85C \uB450\uACE0, \uC6D0\uBCF8\uC774 \uC788\uB294 \uC774\uBBF8\uC9C0\uB294 \uBAA8\uB450 \uC0C8 \uC8FC\uC18C\uB85C \uC62C\uB9BD\uB2C8\uB2E4." : owner ? `\uC9C0\uAE08 \uC774 \uC8FC\uC18C\uC5D0\uB294 '${owner.name}'\uC758 \uADF8\uB9BC\uC774 \uBCF4\uC785\uB2C8\uB2E4. \uC774 \uC774\uBBF8\uC9C0\uB294 \uC8FC\uC18C\uB97C \uADF8\uB300\uB85C \uC501\uB2C8\uB2E4.` : "\uC9C0\uAE08 \uC774 \uC8FC\uC18C\uC758 \uADF8\uB9BC\uACFC \uAC19\uC740 \uB85C\uCEEC \uC6D0\uBCF8\uC774 \uC5C6\uC2B5\uB2C8\uB2E4 \u2014 \uC6D0\uBCF8\uC774 \uC788\uB294 \uC774\uBBF8\uC9C0\uB294 \uBAA8\uB450 \uC0C8 \uC8FC\uC18C\uB85C \uC62C\uB9BD\uB2C8\uB2E4."
+    });
+    const list = box.createDiv({ cls: "a4p-image-plan-list" });
+    for (const m of g.members) {
+      const row = list.createDiv({ cls: "a4p-image-collision-member" });
+      this.thumb(row, m.bytes, m.entry.mime, m.name);
+      const info = row.createDiv({ cls: "a4p-image-collision-info" });
+      info.createDiv({ text: m.name });
+      const meta = info.createDiv({ cls: "dedup" });
+      const when = new Date((_c = m.entry.uploadedAt) != null ? _c : m.entry.createdAt).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
+      if (m.plan.kind === "owner") {
+        meta.setText(`${formatBytes(m.entry.size)} \xB7 ${when} \uC62C\uB9BC \xB7 \uC8FC\uC18C \uADF8\uB300\uB85C (\uC9C0\uAE08 \uBCF4\uC774\uB294 \uADF8\uB9BC)`);
+      } else if (m.plan.kind === "unrecoverable") {
+        meta.setText(`${formatBytes(m.entry.size)} \xB7 ${when} \uC62C\uB9BC \xB7 ${m.plan.reason}`);
+        row.addClass("is-disabled");
+      } else {
+        const label = info.createEl("label", { cls: "a4p-image-collision-check" });
+        const cb = label.createEl("input", { attr: { type: "checkbox" } });
+        cb.checked = this.choices.reupload.has(m.entry.id);
+        label.appendText(" \uC0C8 \uC8FC\uC18C\uB85C \uB2E4\uC2DC \uC62C\uB9AC\uAE30");
+        meta.setText(`${formatBytes(m.entry.size)} \xB7 ${when} \uC62C\uB9BC \xB7 \uB85C\uCEEC \uC6D0\uBCF8 \uD655\uC778\uB428`);
+        cb.addEventListener("change", () => {
+          if (cb.checked)
+            this.choices.reupload.add(m.entry.id);
+          else {
+            this.choices.reupload.delete(m.entry.id);
+            for (const [id, t] of this.choices.targets)
+              if (t === m.entry.id)
+                this.choices.targets.delete(id);
+          }
+          this.render();
+        });
+      }
+    }
+    if (g.links.length > 0) {
+      box.createEl("h5", { text: `\uB178\uD2B8 \uC18D \uB9C1\uD06C ${g.links.length}\uACF3 \u2014 \uAC01 \uB9C1\uD06C\uAC00 \uBCF4\uC5EC \uC904 \uADF8\uB9BC` });
+      const links = box.createDiv({ cls: "a4p-image-plan-list" });
+      const options = g.members.filter((m) => m.plan.kind === "reupload" && this.choices.reupload.has(m.entry.id));
+      for (const link of g.links) {
+        const row = links.createDiv({ cls: "a4p-image-collision-link" });
+        const info = row.createDiv({ cls: "a4p-image-collision-info" });
+        info.createDiv({ text: `${link.notePath} \xB7 ${link.occ.line}\uBC88\uC9F8 \uC904` });
+        info.createDiv({ cls: "dedup", text: link.context });
+        const select = row.createEl("select", { cls: "dropdown" });
+        select.createEl("option", { text: owner ? `\uADF8\uB300\uB85C \uB450\uAE30 ('${owner.name}' \uADF8\uB9BC)` : "\uADF8\uB300\uB85C \uB450\uAE30", attr: { value: "" } });
+        for (const m of options)
+          select.createEl("option", { text: `'${m.name}'\uC758 \uC0C8 \uC8FC\uC18C\uB85C`, attr: { value: m.entry.id } });
+        select.value = (_d = this.choices.targets.get(link.id)) != null ? _d : "";
+        select.addEventListener("change", () => {
+          if (select.value)
+            this.choices.targets.set(link.id, select.value);
+          else
+            this.choices.targets.delete(link.id);
+          this.renderButtons();
+        });
+      }
+    } else {
+      box.createEl("p", { cls: "a4p-image-settings-status-line", text: "\uC774 \uC8FC\uC18C\uB97C \uC774\uBBF8\uC9C0\uB85C \uC4F0\uB294 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." });
+    }
+    if (g.others.length > 0) {
+      const p = box.createEl("p", { cls: "a4p-image-settings-warning" });
+      p.setText(
+        `\u26A0\uFE0F \uC774\uBBF8\uC9C0\uAC00 \uC544\uB2CC \uD615\uD0DC(\uC77C\uBC18 \uB9C1\uD06C\xB7HTML \uB4F1)\uB85C \uC774 \uC8FC\uC18C\uB97C \uC4F4 \uACF3 ${g.others.length}\uACF3\uC740 \uBC14\uAFB8\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4: ` + g.others.map((o) => `${o.notePath} ${o.occ.line}\uBC88\uC9F8 \uC904`).join(", ")
+      );
+    }
+  }
+  renderButtons() {
+    const box = this.contentEl.querySelector(".a4p-image-collision-buttons");
+    if (!box)
+      return;
+    box.empty();
+    const uploads = [...this.choices.reupload].length;
+    const links = [...this.choices.targets.values()].filter((t) => this.choices.reupload.has(t)).length;
+    box.createEl("button", { text: "\uCDE8\uC18C" }).addEventListener("click", () => this.close());
+    const run = box.createEl("button", { text: `\uC2E4\uD589 \u2014 \uB2E4\uC2DC \uC62C\uB9AC\uAE30 ${uploads}\uAC1C \xB7 \uB9C1\uD06C ${links}\uACF3 \uBC14\uAFB8\uAE30`, cls: "mod-cta" });
+    run.disabled = this.running || uploads === 0;
+    run.addEventListener("click", () => void this.run());
+  }
+  async run() {
+    if (this.running)
+      return;
+    this.running = true;
+    this.renderButtons();
+    let report;
+    try {
+      report = await executeCollisionRepair(this.plugin, this.scan, this.choices);
+    } catch (e) {
+      this.running = false;
+      new import_obsidian16.Notice(`\uBCF5\uAD6C \uC911 \uC624\uB958: ${e instanceof Error ? e.message : String(e)}`, 1e4);
+      this.renderButtons();
+      return;
+    }
+    this.renderReport(report);
+  }
+  renderReport(r) {
+    this.revoke();
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl("h3", { text: "\uBCF5\uAD6C \uACB0\uACFC" });
+    const ul = contentEl.createEl("ul");
+    ul.createEl("li", { text: `\uC0C8 \uC8FC\uC18C\uB85C \uB2E4\uC2DC \uC62C\uB9BC: ${r.reuploaded.length}\uAC1C` });
+    ul.createEl("li", { text: `\uB178\uD2B8 \uB9C1\uD06C \uBC14\uAFC8: ${r.linksChanged}\uACF3` });
+    for (const f of r.failed)
+      ul.createEl("li", { cls: "a4p-image-settings-warning", text: `\u26A0\uFE0F ${f.name}: ${f.error}` });
+    for (const p of r.notesSkipped) {
+      ul.createEl("li", { cls: "a4p-image-settings-warning", text: `\u26A0\uFE0F ${p}: \uBBF8\uB9AC \uBCF8 \uB4A4 \uBCF8\uBB38\uC774 \uBC14\uB00C\uC5B4 \uB9C1\uD06C\uB97C \uBC14\uAFB8\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2E4\uD589\uD574 \uBBF8\uB9AC \uBCF4\uC138\uC694.` });
+    }
+    for (const k of r.groupsSkipped) {
+      ul.createEl("li", { cls: "a4p-image-settings-warning", text: `\u26A0\uFE0F ${lastSegment(k)}: \uC8FC\uC18C\uC758 \uADF8\uB9BC\uC774 \uBBF8\uB9AC \uBCFC \uB54C\uC640 \uB2EC\uB77C \uC190\uB300\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.` });
+    }
+    contentEl.createEl("p", { cls: "a4p-image-settings-status-line", text: "\uC608\uC804 \uC8FC\uC18C\uC758 \uAC1D\uCCB4\uC640 \uB85C\uCEEC \uD30C\uC77C\uC740 \uADF8\uB300\uB85C \uC788\uC2B5\uB2C8\uB2E4." });
+    const box = contentEl.createDiv({ cls: "a4p-image-modal-buttons" });
+    box.createEl("button", { text: "\uB2EB\uAE30", cls: "mod-cta" }).addEventListener("click", () => this.close());
+    new import_obsidian16.Notice(`A4P Image: \uACB9\uCE5C \uC8FC\uC18C \uBCF5\uAD6C \u2014 \uB2E4\uC2DC \uC62C\uB9BC ${r.reuploaded.length}\uAC1C, \uB9C1\uD06C ${r.linksChanged}\uACF3`);
+  }
+};
+
 // src/preview-modal.ts
 var STATUS_LABEL = {
   uploaded: "\uC5C5\uB85C\uB4DC\uB428",
   pending: "\uB300\uAE30 \uC911",
   failed: "\uC2E4\uD328"
 };
-var ImagePreviewModal = class extends import_obsidian15.Modal {
+var ImagePreviewModal = class extends import_obsidian17.Modal {
   constructor(app, plugin, entry) {
     super(app);
     this.plugin = plugin;
@@ -4055,7 +4618,7 @@ var ImagePreviewModal = class extends import_obsidian15.Modal {
     const imgWrap = contentEl.createDiv({ cls: "a4p-img-preview-imgwrap" });
     const img = imgWrap.createEl("img");
     const local = entry.localPath ? this.app.vault.getAbstractFileByPath(entry.localPath) : null;
-    img.src = local instanceof import_obsidian15.TFile ? this.app.vault.getResourcePath(local) : entry.url;
+    img.src = local instanceof import_obsidian17.TFile ? this.app.vault.getResourcePath(local) : entry.url;
     img.alt = name;
     const body = contentEl.createDiv({ cls: "a4p-img-preview-body" });
     body.createDiv({ cls: "a4p-img-preview-name", text: name });
@@ -4084,7 +4647,7 @@ var ImagePreviewModal = class extends import_obsidian15.Modal {
     });
     if (entry.sourceNote) {
       const noteRow = body.createDiv({ cls: "a4p-img-preview-row" });
-      (0, import_obsidian15.setIcon)(noteRow.createSpan({ cls: "a4p-img-preview-row-icon" }), "file-text");
+      (0, import_obsidian17.setIcon)(noteRow.createSpan({ cls: "a4p-img-preview-row-icon" }), "file-text");
       const noteLink = noteRow.createEl("a", { text: entry.sourceNote, cls: "a4p-img-preview-link" });
       noteLink.addEventListener("click", (evt) => {
         evt.preventDefault();
@@ -4094,17 +4657,23 @@ var ImagePreviewModal = class extends import_obsidian15.Modal {
     }
     if (entry.status === "uploaded") {
       const urlRow = body.createDiv({ cls: "a4p-img-preview-row" });
-      (0, import_obsidian15.setIcon)(urlRow.createSpan({ cls: "a4p-img-preview-row-icon" }), "link");
+      (0, import_obsidian17.setIcon)(urlRow.createSpan({ cls: "a4p-img-preview-row-icon" }), "link");
       urlRow.createSpan({ cls: "a4p-img-preview-url", text: entry.url });
+    }
+    const collided = this.plugin.manifestStore.isCollided(entry);
+    if (collided) {
+      const warnRow = body.createDiv({ cls: "a4p-img-preview-row a4p-img-preview-warn" });
+      (0, import_obsidian17.setIcon)(warnRow.createSpan({ cls: "a4p-img-preview-row-icon" }), "alert-octagon");
+      warnRow.createSpan({ text: COLLIDED_HINT });
     }
     const actions = body.createDiv({ cls: "a4p-img-preview-actions" });
     this.actionButton(actions, "plus", "\uC5D0\uB514\uD130\uC5D0 \uC0BD\uC785", { cta: true }, () => {
       if (entry.status !== "uploaded") {
-        new import_obsidian15.Notice("\uC544\uC9C1 \uC5C5\uB85C\uB4DC\uB418\uC9C0 \uC54A\uC740 \uC774\uBBF8\uC9C0\uC785\uB2C8\uB2E4. '\uC2E4\uD328\uD55C \uC5C5\uB85C\uB4DC \uC7AC\uC2DC\uB3C4'\uB97C \uBA3C\uC800 \uC2E4\uD589\uD558\uC138\uC694.");
+        new import_obsidian17.Notice("\uC544\uC9C1 \uC5C5\uB85C\uB4DC\uB418\uC9C0 \uC54A\uC740 \uC774\uBBF8\uC9C0\uC785\uB2C8\uB2E4. '\uC2E4\uD328\uD55C \uC5C5\uB85C\uB4DC \uC7AC\uC2DC\uB3C4'\uB97C \uBA3C\uC800 \uC2E4\uD589\uD558\uC138\uC694.");
         return;
       }
       if (this.plugin.manifestStore.isCollided(entry)) {
-        new import_obsidian15.Notice("\uC774 \uC774\uBBF8\uC9C0\uC758 \uC8FC\uC18C\uB294 0.2.x \uB54C \uB2E4\uB978 \uC774\uBBF8\uC9C0\uC640 \uACB9\uCCD0 \uB2E4\uB978 \uADF8\uB9BC\uC744 \uBCF4\uC5EC \uC904 \uC218 \uC788\uC5B4 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. (\uBCF5\uAD6C\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4)", 1e4);
+        new import_obsidian17.Notice(COLLIDED_INSERT_REFUSED, 1e4);
         return;
       }
       if (insertAtEditor(this.app, `![${stemOf(name)}](${entry.url})`))
@@ -4112,7 +4681,7 @@ var ImagePreviewModal = class extends import_obsidian15.Modal {
     });
     this.actionButton(actions, "copy", "URL \uBCF5\uC0AC", {}, () => {
       void navigator.clipboard.writeText(entry.url);
-      new import_obsidian15.Notice("URL\uC744 \uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4.");
+      new import_obsidian17.Notice("URL\uC744 \uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4.");
     });
     if (entry.sourceNote) {
       this.actionButton(actions, "file-text", "\uB178\uD2B8 \uC5F4\uAE30", {}, () => {
@@ -4120,9 +4689,15 @@ var ImagePreviewModal = class extends import_obsidian15.Modal {
         void this.app.workspace.openLinkText(entry.sourceNote, "", false);
       });
     }
-    if (entry.status === "uploaded" && import_obsidian15.Platform.isDesktopApp) {
+    if (entry.status === "uploaded" && import_obsidian17.Platform.isDesktopApp) {
       this.actionButton(actions, "external-link", "\uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C \uC5F4\uAE30", {}, () => {
         window.open(entry.url);
+      });
+    }
+    if (collided) {
+      this.actionButton(actions, "wrench", "\uC8FC\uC18C \uACB9\uCE68 \uBCF5\uAD6C\u2026", {}, () => {
+        this.close();
+        void openCollisionRepair(this.plugin);
       });
     }
     this.actionButton(actions, "trash-2", "\uC0AD\uC81C\u2026", { danger: true }, () => {
@@ -4131,13 +4706,13 @@ var ImagePreviewModal = class extends import_obsidian15.Modal {
     });
     this.actionButton(actions, "search", "\uC0AC\uC6A9\uCC98 \uAC80\uC0C9", {}, async (btn) => {
       btn.disabled = true;
-      (0, import_obsidian15.setIcon)(btn.querySelector(".a4p-img-btn-icon"), "loader-2");
+      (0, import_obsidian17.setIcon)(btn.querySelector(".a4p-img-btn-icon"), "loader-2");
       try {
         const usages = await findImageUsages(this.app, this.entry);
         this.renderUsages(body, usages);
       } finally {
         btn.disabled = false;
-        (0, import_obsidian15.setIcon)(btn.querySelector(".a4p-img-btn-icon"), "search");
+        (0, import_obsidian17.setIcon)(btn.querySelector(".a4p-img-btn-icon"), "search");
       }
     });
   }
@@ -4152,7 +4727,7 @@ var ImagePreviewModal = class extends import_obsidian15.Modal {
       btn.title = label;
       btn.setAttribute("aria-label", label);
     }
-    (0, import_obsidian15.setIcon)(btn.createSpan({ cls: "a4p-img-btn-icon" }), icon);
+    (0, import_obsidian17.setIcon)(btn.createSpan({ cls: "a4p-img-btn-icon" }), icon);
     if (!opts.iconOnly)
       btn.createSpan({ text: label });
     btn.addEventListener("click", () => void onClick(btn));
@@ -4168,7 +4743,7 @@ var ImagePreviewModal = class extends import_obsidian15.Modal {
     box.createDiv({ cls: "a4p-img-preview-usages-title", text: `\uC0AC\uC6A9 \uC911\uC778 \uB178\uD2B8 ${usages.length}\uAC1C` });
     for (const path of usages) {
       const row = box.createDiv({ cls: "a4p-img-preview-row" });
-      (0, import_obsidian15.setIcon)(row.createSpan({ cls: "a4p-img-preview-row-icon" }), "file-text");
+      (0, import_obsidian17.setIcon)(row.createSpan({ cls: "a4p-img-preview-row-icon" }), "file-text");
       const link = row.createEl("a", { text: path, cls: "a4p-img-preview-link" });
       link.addEventListener("click", (evt) => {
         evt.preventDefault();
@@ -4212,7 +4787,7 @@ function savePref(key, value) {
   } catch (e) {
   }
 }
-var GalleryView = class extends import_obsidian16.ItemView {
+var GalleryView = class extends import_obsidian18.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.panelEl = null;
@@ -4248,12 +4823,12 @@ var GalleryView = class extends import_obsidian16.ItemView {
     this.panelEl = root;
     this.applyThumbPx();
     const header = root.createDiv({ cls: "a4p-img-header" });
-    (0, import_obsidian16.setIcon)(header.createSpan({ cls: "a4p-img-header-icon" }), "images");
+    (0, import_obsidian18.setIcon)(header.createSpan({ cls: "a4p-img-header-icon" }), "images");
     header.createSpan({ cls: "a4p-img-header-title", text: "\uC774\uBBF8\uC9C0 \uAC24\uB7EC\uB9AC" });
     this.countEl = header.createSpan({ cls: "a4p-img-header-count" });
     const refreshBtn = header.createEl("button", { cls: "a4p-img-icon-btn a4p-img-header-refresh" });
     refreshBtn.title = "\uC0C8\uB85C\uACE0\uCE68 (\uB178\uD2B8\uBCC4 \uC0AC\uC6A9\uCC98 \uC7AC\uC2A4\uCE94 \uD3EC\uD568)";
-    (0, import_obsidian16.setIcon)(refreshBtn, "refresh-cw");
+    (0, import_obsidian18.setIcon)(refreshBtn, "refresh-cw");
     refreshBtn.addEventListener("click", () => {
       this.usageMap = null;
       this.renderGrid();
@@ -4261,14 +4836,14 @@ var GalleryView = class extends import_obsidian16.ItemView {
     const toolbar = root.createDiv({ cls: "a4p-img-toolbar" });
     const searchRow = toolbar.createDiv({ cls: "a4p-img-search-row" });
     const inputWrap = searchRow.createDiv({ cls: "a4p-img-input-wrap" });
-    (0, import_obsidian16.setIcon)(inputWrap.createSpan({ cls: "a4p-img-input-icon" }), "search");
+    (0, import_obsidian18.setIcon)(inputWrap.createSpan({ cls: "a4p-img-input-icon" }), "search");
     const input = inputWrap.createEl("input", {
       type: "text",
       placeholder: "\uD30C\uC77C\uBA85\xB7\uB178\uD2B8 \uAC80\uC0C9\u2026",
       cls: "a4p-img-search-input"
     });
     const clearBtn = inputWrap.createSpan({ cls: "a4p-img-input-clear" });
-    (0, import_obsidian16.setIcon)(clearBtn, "x");
+    (0, import_obsidian18.setIcon)(clearBtn, "x");
     const applyQuery = (value) => {
       this.query = value.trim().toLowerCase();
       inputWrap.toggleClass("has-value", value.length > 0);
@@ -4318,7 +4893,7 @@ var GalleryView = class extends import_obsidian16.ItemView {
       }
     );
     const groupBtn = dateRow.createEl("button", { cls: "a4p-img-chip" });
-    (0, import_obsidian16.setIcon)(groupBtn.createSpan({ cls: "a4p-img-chip-icon" }), "folder-tree");
+    (0, import_obsidian18.setIcon)(groupBtn.createSpan({ cls: "a4p-img-chip-icon" }), "folder-tree");
     groupBtn.createSpan({ text: "\uB178\uD2B8\uBCC4" });
     groupBtn.title = "\uB178\uD2B8\uBCC4 \uADF8\uB8F9 \uBCF4\uAE30 \uC804\uD658";
     groupBtn.addEventListener("click", () => {
@@ -4345,13 +4920,13 @@ var GalleryView = class extends import_obsidian16.ItemView {
     );
     const zoom = viewRow.createDiv({ cls: "a4p-img-zoom" });
     zoom.title = "\uC378\uB124\uC77C \uD06C\uAE30";
-    (0, import_obsidian16.setIcon)(zoom.createSpan({ cls: "a4p-img-zoom-icon" }), "zoom-out");
+    (0, import_obsidian18.setIcon)(zoom.createSpan({ cls: "a4p-img-zoom-icon" }), "zoom-out");
     const zoomSlider = zoom.createEl("input", { type: "range", cls: "a4p-img-zoom-slider" });
     zoomSlider.min = String(THUMB_PX_MIN);
     zoomSlider.max = String(THUMB_PX_MAX);
     zoomSlider.step = "4";
     zoomSlider.value = String(this.thumbPx);
-    (0, import_obsidian16.setIcon)(zoom.createSpan({ cls: "a4p-img-zoom-icon" }), "zoom-in");
+    (0, import_obsidian18.setIcon)(zoom.createSpan({ cls: "a4p-img-zoom-icon" }), "zoom-in");
     zoomSlider.addEventListener("input", () => {
       this.thumbPx = parseInt(zoomSlider.value, 10);
       savePref("px", zoomSlider.value);
@@ -4396,7 +4971,7 @@ var GalleryView = class extends import_obsidian16.ItemView {
     for (const [value, label, icon] of options) {
       const btn = box.createEl("button", { cls: "a4p-img-seg-btn" });
       btn.dataset.seg = value;
-      (0, import_obsidian16.setIcon)(btn.createSpan({ cls: "a4p-img-seg-icon" }), icon);
+      (0, import_obsidian18.setIcon)(btn.createSpan({ cls: "a4p-img-seg-icon" }), icon);
       btn.createSpan({ text: label });
       if (value === initial)
         btn.addClass("is-active");
@@ -4417,7 +4992,7 @@ var GalleryView = class extends import_obsidian16.ItemView {
       const btn = box.createEl("button", { cls: "a4p-img-seg-btn a4p-img-seg-btn--icon" });
       btn.title = tooltip;
       btn.setAttribute("aria-label", tooltip);
-      (0, import_obsidian16.setIcon)(btn.createSpan({ cls: "a4p-img-seg-icon" }), icon);
+      (0, import_obsidian18.setIcon)(btn.createSpan({ cls: "a4p-img-seg-icon" }), icon);
       if (value === initial)
         btn.addClass("is-active");
       btn.addEventListener("click", () => {
@@ -4446,11 +5021,11 @@ var GalleryView = class extends import_obsidian16.ItemView {
         title: "\uC5D0\uB514\uD130\uC5D0 \uC0BD\uC785",
         onClick: () => {
           if (entry.status !== "uploaded") {
-            new import_obsidian16.Notice("\uC544\uC9C1 \uC5C5\uB85C\uB4DC\uB418\uC9C0 \uC54A\uC740 \uC774\uBBF8\uC9C0\uC785\uB2C8\uB2E4.");
+            new import_obsidian18.Notice("\uC544\uC9C1 \uC5C5\uB85C\uB4DC\uB418\uC9C0 \uC54A\uC740 \uC774\uBBF8\uC9C0\uC785\uB2C8\uB2E4.");
             return;
           }
           if (this.plugin.manifestStore.isCollided(entry)) {
-            new import_obsidian16.Notice("\uC774 \uC774\uBBF8\uC9C0\uC758 \uC8FC\uC18C\uB294 0.2.x \uB54C \uB2E4\uB978 \uC774\uBBF8\uC9C0\uC640 \uACB9\uCCD0 \uB2E4\uB978 \uADF8\uB9BC\uC744 \uBCF4\uC5EC \uC904 \uC218 \uC788\uC5B4 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. (\uBCF5\uAD6C\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4)", 1e4);
+            new import_obsidian18.Notice(COLLIDED_INSERT_REFUSED, 1e4);
             return;
           }
           insertAtEditor(this.app, `![${stemOf(name)}](${entry.url})`);
@@ -4461,7 +5036,7 @@ var GalleryView = class extends import_obsidian16.ItemView {
         title: "URL \uBCF5\uC0AC",
         onClick: () => {
           void navigator.clipboard.writeText(entry.url);
-          new import_obsidian16.Notice("URL\uC744 \uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4.");
+          new import_obsidian18.Notice("URL\uC744 \uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4.");
         }
       },
       {
@@ -4509,7 +5084,7 @@ var GalleryView = class extends import_obsidian16.ItemView {
       this.statsEl.empty();
       this.statsEl.createSpan({ cls: "a4p-img-stats-strong", text: `${entries.length}\uAC1C \xB7 ${formatBytes(filteredSize)}` });
       const usage = this.statsEl.createSpan({ cls: "a4p-img-stats-usage" });
-      (0, import_obsidian16.setIcon)(usage.createSpan({ cls: "a4p-img-stats-usage-icon" }), "cloud");
+      (0, import_obsidian18.setIcon)(usage.createSpan({ cls: "a4p-img-stats-usage-icon" }), "cloud");
       usage.createSpan({ text: `R2 ${formatBytes(uploadedSize)} \xB7 10GB\uC758 ${pctOfFree}%` });
       const bar = this.statsEl.createDiv({ cls: "a4p-img-stats-bar" });
       const fill = bar.createDiv({ cls: "a4p-img-stats-bar-fill" });
@@ -4517,7 +5092,7 @@ var GalleryView = class extends import_obsidian16.ItemView {
     }
     if (entries.length === 0) {
       const empty = this.gridEl.createDiv({ cls: "a4p-img-empty" });
-      (0, import_obsidian16.setIcon)(empty.createDiv({ cls: "a4p-img-empty-icon" }), "image-off");
+      (0, import_obsidian18.setIcon)(empty.createDiv({ cls: "a4p-img-empty-icon" }), "image-off");
       empty.createDiv({ cls: "a4p-img-empty-title", text: "\uD45C\uC2DC\uD560 \uC774\uBBF8\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4" });
       empty.createDiv({ cls: "a4p-img-empty-sub", text: "\uD544\uD130\uB97C \uBC14\uAFB8\uAC70\uB098 \uB178\uD2B8\uC5D0 \uC774\uBBF8\uC9C0\uB97C \uBD99\uC5EC\uB123\uC5B4 \uBCF4\uC138\uC694." });
       return;
@@ -4554,7 +5129,7 @@ var GalleryView = class extends import_obsidian16.ItemView {
         });
       }
       const loading = this.gridEl.createDiv({ cls: "a4p-img-empty is-loading" });
-      (0, import_obsidian16.setIcon)(loading.createDiv({ cls: "a4p-img-empty-icon" }), "loader-2");
+      (0, import_obsidian18.setIcon)(loading.createDiv({ cls: "a4p-img-empty-icon" }), "loader-2");
       loading.createDiv({ cls: "a4p-img-empty-title", text: "\uB178\uD2B8\uBCC4 \uC0AC\uC6A9\uCC98\uB97C \uC2A4\uCE94\uD558\uB294 \uC911\u2026" });
       return;
     }
@@ -4571,7 +5146,7 @@ var GalleryView = class extends import_obsidian16.ItemView {
     for (const [note, groupEntries] of groups) {
       const isRealNote = note !== "(\uC0AC\uC6A9\uB41C \uB178\uD2B8 \uC5C6\uC74C)";
       const header = this.gridEl.createDiv({ cls: "a4p-img-group" });
-      (0, import_obsidian16.setIcon)(
+      (0, import_obsidian18.setIcon)(
         header.createSpan({ cls: "a4p-img-group-icon" }),
         isRealNote ? "file-text" : "unlink"
       );
@@ -4646,7 +5221,7 @@ ${entry.url}`;
     const img = thumbWrap.createEl("img", { cls: "a4p-img-thumb" });
     img.loading = "lazy";
     const local = entry.localPath ? this.app.vault.getAbstractFileByPath(entry.localPath) : null;
-    img.src = local instanceof import_obsidian16.TFile ? this.app.vault.getResourcePath(local) : entry.url;
+    img.src = local instanceof import_obsidian18.TFile ? this.app.vault.getResourcePath(local) : entry.url;
     img.alt = name;
     if (img.complete && img.naturalWidth > 0) {
       thumbWrap.addClass("is-loaded");
@@ -4654,14 +5229,20 @@ ${entry.url}`;
       img.addEventListener("load", () => thumbWrap.addClass("is-loaded"));
       img.addEventListener("error", () => {
         thumbWrap.addClass("is-broken");
-        (0, import_obsidian16.setIcon)(thumbWrap.createSpan({ cls: "a4p-img-thumb-broken" }), "image-off");
+        (0, import_obsidian18.setIcon)(thumbWrap.createSpan({ cls: "a4p-img-thumb-broken" }), "image-off");
       });
     }
     if (entry.status !== "uploaded") {
       card.addClass(`is-${entry.status}`);
       const badge = thumbWrap.createDiv({ cls: `a4p-img-badge ${entry.status}` });
-      (0, import_obsidian16.setIcon)(badge, entry.status === "failed" ? "alert-triangle" : "clock");
+      (0, import_obsidian18.setIcon)(badge, entry.status === "failed" ? "alert-triangle" : "clock");
       badge.title = entry.status === "failed" ? "\uC5C5\uB85C\uB4DC \uC2E4\uD328 \u2014 '\uC2E4\uD328\uD55C \uC5C5\uB85C\uB4DC \uC7AC\uC2DC\uB3C4' \uBA85\uB839\uC73C\uB85C \uBCF5\uAD6C" : "\uC5C5\uB85C\uB4DC \uB300\uAE30 \uC911";
+    }
+    if (this.plugin.manifestStore.isCollided(entry)) {
+      card.addClass("is-collided");
+      const badge = thumbWrap.createDiv({ cls: "a4p-img-badge collided" });
+      (0, import_obsidian18.setIcon)(badge, "alert-octagon");
+      badge.title = COLLIDED_HINT;
     }
     const quick = thumbWrap.createDiv({ cls: "a4p-img-quick" });
     for (const action of this.entryActions(entry)) {
@@ -4669,7 +5250,7 @@ ${entry.url}`;
         cls: `a4p-img-quick-btn${action.danger ? " a4p-img-quick-btn--danger" : ""}`
       });
       btn.title = action.title;
-      (0, import_obsidian16.setIcon)(btn, action.icon);
+      (0, import_obsidian18.setIcon)(btn, action.icon);
       btn.addEventListener("click", (evt) => {
         evt.stopPropagation();
         action.onClick();
@@ -4693,11 +5274,11 @@ ${entry.url}`;
     const img = thumb.createEl("img");
     img.loading = "lazy";
     const local = entry.localPath ? this.app.vault.getAbstractFileByPath(entry.localPath) : null;
-    img.src = local instanceof import_obsidian16.TFile ? this.app.vault.getResourcePath(local) : entry.url;
+    img.src = local instanceof import_obsidian18.TFile ? this.app.vault.getResourcePath(local) : entry.url;
     img.alt = name;
     img.addEventListener("error", () => {
       thumb.empty();
-      (0, import_obsidian16.setIcon)(thumb.createSpan({ cls: "a4p-img-thumb-broken" }), "image-off");
+      (0, import_obsidian18.setIcon)(thumb.createSpan({ cls: "a4p-img-thumb-broken" }), "image-off");
     });
     const info = row.createDiv({ cls: "a4p-img-listrow-info" });
     info.createDiv({ cls: "a4p-img-listrow-name", text: name });
@@ -4718,13 +5299,18 @@ ${entry.url}`;
       cls: `a4p-img-status-pill ${entry.status}`,
       text: (_a = STATUS_LABEL[entry.status]) != null ? _a : entry.status
     });
+    if (this.plugin.manifestStore.isCollided(entry)) {
+      row.addClass("is-collided");
+      const pill = row.createSpan({ cls: "a4p-img-status-pill collided", text: "\uC8FC\uC18C \uACB9\uCE68" });
+      pill.title = COLLIDED_HINT;
+    }
     const actions = row.createDiv({ cls: "a4p-img-listrow-actions" });
     for (const action of this.entryActions(entry)) {
       const btn = actions.createEl("button", {
         cls: `a4p-img-listrow-btn${action.danger ? " a4p-img-listrow-btn--danger" : ""}`
       });
       btn.title = action.title;
-      (0, import_obsidian16.setIcon)(btn, action.icon);
+      (0, import_obsidian18.setIcon)(btn, action.icon);
       btn.addEventListener("click", (evt) => {
         evt.stopPropagation();
         action.onClick();
@@ -4740,7 +5326,7 @@ function noteBasename(path) {
   const name = (_a = path.split("/").pop()) != null ? _a : path;
   return name.replace(/\.md$/i, "");
 }
-var GallerySuggest = class extends import_obsidian16.AbstractInputSuggest {
+var GallerySuggest = class extends import_obsidian18.AbstractInputSuggest {
   constructor(app, plugin, inputEl, onPick) {
     super(app, inputEl);
     this.plugin = plugin;
@@ -4775,7 +5361,7 @@ var GallerySuggest = class extends import_obsidian16.AbstractInputSuggest {
   }
   renderSuggestion(value, el) {
     el.addClass("a4p-img-suggest-item");
-    (0, import_obsidian16.setIcon)(el.createSpan({ cls: "a4p-img-suggest-icon" }), value.kind === "file" ? "image" : "file-text");
+    (0, import_obsidian18.setIcon)(el.createSpan({ cls: "a4p-img-suggest-icon" }), value.kind === "file" ? "image" : "file-text");
     el.createSpan({ cls: "a4p-img-suggest-label", text: value.label });
     el.createSpan({ cls: "a4p-img-suggest-kind", text: value.kind === "file" ? "\uC774\uBBF8\uC9C0" : "\uB178\uD2B8" });
   }
@@ -4787,7 +5373,7 @@ var GallerySuggest = class extends import_obsidian16.AbstractInputSuggest {
 };
 
 // src/migrate-modal.ts
-var import_obsidian17 = require("obsidian");
+var import_obsidian19 = require("obsidian");
 
 // src/migrate.ts
 function normalizeBase(url) {
@@ -4803,7 +5389,7 @@ function replaceUrlPrefix(content, oldBase, newBase) {
 }
 
 // src/migrate-modal.ts
-var MigrateUrlModal = class extends import_obsidian17.Modal {
+var MigrateUrlModal = class extends import_obsidian19.Modal {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
@@ -4828,13 +5414,13 @@ var MigrateUrlModal = class extends import_obsidian17.Modal {
       cls: "a4p-image-settings-status-line",
       text: "\uBCFC\uD2B8 \uC804\uCCB4 \uB178\uD2B8\uC5D0\uC11C '\uC61B \uC8FC\uC18C'\uB85C \uC2DC\uC791\uD558\uB294 \uB9C1\uD06C\uB97C '\uC0C8 \uC8FC\uC18C'\uB85C \uBC14\uAFC9\uB2C8\uB2E4. \uCEE4\uC2A4\uD140 \uB3C4\uBA54\uC778 \uC804\uD658\uC774\uB098 \uC798\uBABB \uC785\uB825\uB41C \uC8FC\uC18C \uBCF5\uAD6C\uC5D0 \uC0AC\uC6A9\uD558\uC138\uC694. \uBA3C\uC800 \uC2A4\uCE94\uC73C\uB85C \uB300\uC0C1\uC744 \uD655\uC778\uD574\uC57C \uC2E4\uD589\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
     });
-    new import_obsidian17.Setting(contentEl).setName("\uC61B \uC8FC\uC18C (base URL)").addText(
+    new import_obsidian19.Setting(contentEl).setName("\uC61B \uC8FC\uC18C (base URL)").addText(
       (text) => text.setPlaceholder("https://pub-xxxx.r2.dev").setValue(this.oldBase).onChange((v) => {
         this.oldBase = v;
         this.invalidateScan();
       })
     );
-    new import_obsidian17.Setting(contentEl).setName("\uC0C8 \uC8FC\uC18C (base URL)").addText(
+    new import_obsidian19.Setting(contentEl).setName("\uC0C8 \uC8FC\uC18C (base URL)").addText(
       (text) => text.setPlaceholder("https://img.example.com").setValue(this.newBase).onChange((v) => {
         this.newBase = v;
         this.invalidateScan();
@@ -4867,7 +5453,7 @@ var MigrateUrlModal = class extends import_obsidian17.Modal {
   async scan() {
     const error = this.validate();
     if (error) {
-      new import_obsidian17.Notice(error);
+      new import_obsidian19.Notice(error);
       return;
     }
     this.statusEl.empty();
@@ -4923,7 +5509,7 @@ var MigrateUrlModal = class extends import_obsidian17.Modal {
       }
     }
     this.close();
-    new import_obsidian17.Notice(
+    new import_obsidian19.Notice(
       `\uC8FC\uC18C \uBCC0\uACBD \uC644\uB8CC \u2014 \uB178\uD2B8 ${this.scanResult.files.length}\uAC1C\uC5D0\uC11C \uB9C1\uD06C ${replaced}\uAC74, \uB9E4\uB2C8\uD398\uC2A4\uD2B8 ${manifestFixed}\uAC74 \uAC31\uC2E0.`,
       8e3
     );
@@ -4934,7 +5520,7 @@ var MigrateUrlModal = class extends import_obsidian17.Modal {
 };
 
 // src/eagle/client.ts
-var import_obsidian18 = require("obsidian");
+var import_obsidian20 = require("obsidian");
 var EagleClient = class {
   constructor(getBaseUrl) {
     this.getBaseUrl = getBaseUrl;
@@ -4944,7 +5530,7 @@ var EagleClient = class {
   }
   async get(endpoint) {
     try {
-      const res = await (0, import_obsidian18.requestUrl)({ url: `${this.base()}${endpoint}`, method: "GET", throw: false });
+      const res = await (0, import_obsidian20.requestUrl)({ url: `${this.base()}${endpoint}`, method: "GET", throw: false });
       if (res.status !== 200)
         return null;
       const body = res.json;
@@ -4955,7 +5541,7 @@ var EagleClient = class {
   }
   async post(endpoint, payload) {
     try {
-      const res = await (0, import_obsidian18.requestUrl)({
+      const res = await (0, import_obsidian20.requestUrl)({
         url: `${this.base()}${endpoint}`,
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -5011,8 +5597,8 @@ var EagleClient = class {
 };
 
 // src/eagle/modal.ts
-var import_obsidian19 = require("obsidian");
-var EagleSearchModal = class _EagleSearchModal extends import_obsidian19.FuzzySuggestModal {
+var import_obsidian21 = require("obsidian");
+var EagleSearchModal = class _EagleSearchModal extends import_obsidian21.FuzzySuggestModal {
   constructor(app, plugin, editor, sourceNote, items, libraryPath) {
     super(app);
     this.plugin = plugin;
@@ -5025,16 +5611,16 @@ var EagleSearchModal = class _EagleSearchModal extends import_obsidian19.FuzzySu
   static async open(plugin, editor, sourceNote) {
     const client = plugin.eagle;
     if (!await client.isAvailable()) {
-      new import_obsidian19.Notice("Eagle \uC571\uC774 \uC2E4\uD589 \uC911\uC774 \uC544\uB2D9\uB2C8\uB2E4. Eagle\uC744 \uBA3C\uC800 \uC2E4\uD589\uD558\uC138\uC694.");
+      new import_obsidian21.Notice("Eagle \uC571\uC774 \uC2E4\uD589 \uC911\uC774 \uC544\uB2D9\uB2C8\uB2E4. Eagle\uC744 \uBA3C\uC800 \uC2E4\uD589\uD558\uC138\uC694.");
       return;
     }
     const [items, libraryPath] = await Promise.all([client.searchImages(), client.libraryPath()]);
     if (!libraryPath) {
-      new import_obsidian19.Notice("Eagle \uB77C\uC774\uBE0C\uB7EC\uB9AC \uACBD\uB85C\uB97C \uAC00\uC838\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.");
+      new import_obsidian21.Notice("Eagle \uB77C\uC774\uBE0C\uB7EC\uB9AC \uACBD\uB85C\uB97C \uAC00\uC838\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.");
       return;
     }
     if (items.length === 0) {
-      new import_obsidian19.Notice("Eagle \uB77C\uC774\uBE0C\uB7EC\uB9AC\uC5D0 \uC774\uBBF8\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
+      new import_obsidian21.Notice("Eagle \uB77C\uC774\uBE0C\uB7EC\uB9AC\uC5D0 \uC774\uBBF8\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
       return;
     }
     new _EagleSearchModal(plugin.app, plugin, editor, sourceNote, items, libraryPath).open();
@@ -5071,13 +5657,13 @@ var EagleSearchModal = class _EagleSearchModal extends import_obsidian19.FuzzySu
   async insertItem(item) {
     const shown = noteOfEditor(this.app, this.editor);
     if (this.sourceNote && (shown == null ? void 0 : shown.path) !== this.sourceNote.path) {
-      new import_obsidian19.Notice("Eagle \uCC3D\uC744 \uC5EC\uB294 \uC0AC\uC774 \uB178\uD2B8\uAC00 \uBC14\uB00C\uC5B4 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uB123\uC744 \uB178\uD2B8\uC5D0\uC11C \uB2E4\uC2DC \uC2E4\uD589\uD558\uC138\uC694.");
+      new import_obsidian21.Notice("Eagle \uCC3D\uC744 \uC5EC\uB294 \uC0AC\uC774 \uB178\uD2B8\uAC00 \uBC14\uB00C\uC5B4 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uB123\uC744 \uB178\uD2B8\uC5D0\uC11C \uB2E4\uC2DC \uC2E4\uD589\uD558\uC138\uC694.");
       return;
     }
     const filePath = this.plugin.eagle.itemFilePath(this.libraryPath, item);
     const buf = readLocalFile(filePath);
     if (!buf) {
-      new import_obsidian19.Notice(`Eagle \uC6D0\uBCF8 \uD30C\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${filePath}`);
+      new import_obsidian21.Notice(`Eagle \uC6D0\uBCF8 \uD30C\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${filePath}`);
       return;
     }
     const sourceNote = this.sourceNote;
@@ -5121,7 +5707,7 @@ function readLocalFile(absPath) {
 }
 
 // src/recovery.ts
-var import_obsidian20 = require("obsidian");
+var import_obsidian22 = require("obsidian");
 var MAX_ITEMS = 20;
 var MAX_BYTES = 200 * 1024 * 1024;
 function recoveryMarker(id, name) {
@@ -5178,7 +5764,7 @@ var RecoveryStore = class {
     return this.items.length;
   }
 };
-var RecoveryModal = class extends import_obsidian20.Modal {
+var RecoveryModal = class extends import_obsidian22.Modal {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
@@ -5217,7 +5803,7 @@ var RecoveryModal = class extends import_obsidian20.Modal {
       if (!item.marker) {
         info.createDiv({ cls: "a4p-image-recovery-meta", text: "\uB178\uD2B8\uC5D0 \uC704\uCE58 \uD45C\uC2DC\uAC00 \uC5C6\uC5B4 \uC131\uACF5\uD558\uBA74 \uB9C1\uD06C\uB97C \uD074\uB9BD\uBCF4\uB4DC\uC5D0 \uBCF5\uC0AC\uD569\uB2C8\uB2E4." });
       }
-      new import_obsidian20.Setting(row).addButton(
+      new import_obsidian22.Setting(row).addButton(
         (b) => b.setButtonText("\uB2E4\uC2DC \uC2DC\uB3C4").setCta().onClick(() => void this.retry(item, false))
       ).addButton((b) => b.setButtonText("\uBCFC\uD2B8\uC5D0\uB9CC \uC800\uC7A5").onClick(() => void this.retry(item, true))).addButton(
         (b) => b.setButtonText("\uBC84\uB9AC\uAE30").setWarning().onClick(() => void this.discard(item))
@@ -5235,7 +5821,7 @@ var RecoveryModal = class extends import_obsidian20.Modal {
     });
     const text = await plugin.inserter.textForOutcome(outcome, item.notePath);
     if (outcome.status === "failed" && !outcome.localPath) {
-      new import_obsidian20.Notice(`\uB2E4\uC2DC \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: ${outcome.error}`, 8e3);
+      new import_obsidian22.Notice(`\uB2E4\uC2DC \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: ${outcome.error}`, 8e3);
       return;
     }
     await this.placeText(item, text);
@@ -5246,20 +5832,20 @@ var RecoveryModal = class extends import_obsidian20.Modal {
     if (item.marker) {
       const res = await replaceMarker(this.app, item.notePath, item.marker, text);
       if (res === "editor" || res === "file") {
-        new import_obsidian20.Notice("\uB178\uD2B8\uC758 \uC704\uCE58 \uD45C\uC2DC\uB97C \uC774\uBBF8\uC9C0\uB85C \uBC14\uAFE8\uC2B5\uB2C8\uB2E4.");
+        new import_obsidian22.Notice("\uB178\uD2B8\uC758 \uC704\uCE58 \uD45C\uC2DC\uB97C \uC774\uBBF8\uC9C0\uB85C \uBC14\uAFE8\uC2B5\uB2C8\uB2E4.");
         return;
       }
     }
     if (text) {
       await navigator.clipboard.writeText(text);
-      new import_obsidian20.Notice("\uB178\uD2B8\uC5D0\uC11C \uC704\uCE58 \uD45C\uC2DC\uB97C \uCC3E\uC9C0 \uBABB\uD574 \uC774\uBBF8\uC9C0 \uB9C1\uD06C\uB97C \uD074\uB9BD\uBCF4\uB4DC\uC5D0 \uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4.", 8e3);
+      new import_obsidian22.Notice("\uB178\uD2B8\uC5D0\uC11C \uC704\uCE58 \uD45C\uC2DC\uB97C \uCC3E\uC9C0 \uBABB\uD574 \uC774\uBBF8\uC9C0 \uB9C1\uD06C\uB97C \uD074\uB9BD\uBCF4\uB4DC\uC5D0 \uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4.", 8e3);
     }
   }
   async discard(item) {
     if (item.marker)
       await replaceMarker(this.app, item.notePath, item.marker, "");
     this.plugin.recovery.remove(item.id);
-    new import_obsidian20.Notice(`${item.name}\uC744(\uB97C) \uBCF4\uAD00\uD568\uC5D0\uC11C \uBC84\uB838\uC2B5\uB2C8\uB2E4.`);
+    new import_obsidian22.Notice(`${item.name}\uC744(\uB97C) \uBCF4\uAD00\uD568\uC5D0\uC11C \uBC84\uB838\uC2B5\uB2C8\uB2E4.`);
     this.render();
   }
   revokeUrls() {
@@ -5274,7 +5860,7 @@ var RecoveryModal = class extends import_obsidian20.Modal {
 };
 
 // src/insert-batch.ts
-var import_obsidian21 = require("obsidian");
+var import_obsidian23 = require("obsidian");
 function errText2(e) {
   return e instanceof Error ? e.message : String(e);
 }
@@ -5291,7 +5877,7 @@ var Inserter = class {
   /** 로컬 파일 임베드 — 사용자의 링크 형식 설정(위키링크·최단 경로 등)을 따른다 */
   localEmbed(path, notePath) {
     const file = this.plugin.app.vault.getAbstractFileByPath(path);
-    if (file instanceof import_obsidian21.TFile)
+    if (file instanceof import_obsidian23.TFile)
       return `!${this.plugin.app.fileManager.generateMarkdownLink(file, notePath != null ? notePath : "")}`;
     return `![[${path}]]`;
   }
@@ -5375,13 +5961,13 @@ var Inserter = class {
   }
   report(outcome, res, displayName) {
     for (const msg of outcome.notices)
-      new import_obsidian21.Notice(msg, 8e3);
+      new import_obsidian23.Notice(msg, 8e3);
     if (outcome.status === "uploaded" && outcome.reused && outcome.notices.length === 0) {
-      new import_obsidian21.Notice("\uC774\uBBF8 \uC62C\uB9B0 \uC774\uBBF8\uC9C0 \u2014 \uAE30\uC874 URL\uC744 \uC37C\uC2B5\uB2C8\uB2E4.");
+      new import_obsidian23.Notice("\uC774\uBBF8 \uC62C\uB9B0 \uC774\uBBF8\uC9C0 \u2014 \uAE30\uC874 URL\uC744 \uC37C\uC2B5\uB2C8\uB2E4.");
     }
     if (outcome.status === "failed") {
       if (outcome.localPath) {
-        new import_obsidian21.Notice(
+        new import_obsidian23.Notice(
           this.plugin.settings.fallbackToLocalEmbed ? `\uC5C5\uB85C\uB4DC \uC2E4\uD328 \u2014 \uB85C\uCEEC \uB9C1\uD06C\uB85C \uB123\uC5C8\uC2B5\uB2C8\uB2E4. \uB098\uC911\uC5D0 '\uC2E4\uD328\uD55C \uC5C5\uB85C\uB4DC \uC7AC\uC2DC\uB3C4'\uB97C \uC2E4\uD589\uD558\uC138\uC694.
 (${outcome.error})` : `\uC5C5\uB85C\uB4DC \uC2E4\uD328 \u2014 \uBCFC\uD2B8\uC5D0 \uC800\uC7A5\uB41C \uD30C\uC77C\uC740 \uAC24\uB7EC\uB9AC\uC5D0 \uC788\uC2B5\uB2C8\uB2E4. '\uC2E4\uD328\uD55C \uC5C5\uB85C\uB4DC \uC7AC\uC2DC\uB3C4'\uB85C \uB2E4\uC2DC \uC62C\uB9B4 \uC218 \uC788\uC2B5\uB2C8\uB2E4.
 (${outcome.error})`,
@@ -5395,7 +5981,7 @@ var Inserter = class {
     if (res === "missing" || res === "ambiguous" || res === "no-note") {
       const why = res === "missing" ? "\uC0BD\uC785 \uC704\uCE58 \uD45C\uC2DD\uC774 \uC9C0\uC6CC\uC838" : res === "ambiguous" ? "\uC0BD\uC785 \uC704\uCE58 \uD45C\uC2DD\uC774 \uC5EC\uB7EC \uAC1C\uB77C" : "\uB300\uC0C1 \uB178\uD2B8\uB97C \uCC3E\uC9C0 \uBABB\uD574";
       const where = outcome.status === "failed" && !outcome.localPath ? " \uC774\uBBF8\uC9C0\uB294 '\uC2E4\uD328\uD55C \uBD99\uC5EC\uB123\uAE30 \uC774\uBBF8\uC9C0 \uBCF5\uAD6C'\uC5D0 \uC788\uC2B5\uB2C8\uB2E4." : outcome.status === "failed" || outcome.status === "local" || outcome.status === "uploaded" ? " \uC774\uBBF8\uC9C0\uB294 \uBCFC\uD2B8\xB7\uAC24\uB7EC\uB9AC\uC5D0 \uC788\uC2B5\uB2C8\uB2E4." : "";
-      new import_obsidian21.Notice(`${why} \uB178\uD2B8\uC5D0 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.${where}`, 1e4);
+      new import_obsidian23.Notice(`${why} \uB178\uD2B8\uC5D0 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.${where}`, 1e4);
     }
   }
   recoveryNotice(message) {
@@ -5404,12 +5990,12 @@ var Inserter = class {
     frag.createDiv({ text: "\uB178\uD2B8\uC758 \uC704\uCE58 \uD45C\uC2DC \uC8FC\uC11D \uC790\uB9AC\uC5D0\uC11C \uB2E4\uC2DC \uC2DC\uB3C4\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4." });
     const btn = frag.createEl("button", { text: "\uBCF5\uAD6C \uCC3D \uC5F4\uAE30" });
     btn.addEventListener("click", () => new RecoveryModal(this.plugin.app, this.plugin).open());
-    new import_obsidian21.Notice(frag, 0);
+    new import_obsidian23.Notice(frag, 0);
   }
 };
 
 // src/native-watcher.ts
-var import_obsidian22 = require("obsidian");
+var import_obsidian24 = require("obsidian");
 var EXPECT_TTL_MS = 1e4;
 var NativeAttachmentWatcher = class {
   constructor(plugin) {
@@ -5490,7 +6076,7 @@ var NativeAttachmentWatcher = class {
     });
   }
   async onCreate(f) {
-    if (!this.enabled || !(f instanceof import_obsidian22.TFile))
+    if (!this.enabled || !(f instanceof import_obsidian24.TFile))
       return;
     const { settings, manifestStore, uploader, app } = this.plugin;
     if (!isImageExt(f.extension, settings.imageExtensions))
@@ -5541,7 +6127,7 @@ var NativeAttachmentWatcher = class {
     var _a, _b;
     const { app } = this.plugin;
     const note = app.vault.getAbstractFileByPath(exp.notePath);
-    if (!(note instanceof import_obsidian22.TFile))
+    if (!(note instanceof import_obsidian24.TFile))
       return;
     const embeds = (_b = (_a = app.metadataCache.getFileCache(note)) == null ? void 0 : _a.embeds) != null ? _b : [];
     for (const path of exp.candidates) {
@@ -5571,7 +6157,7 @@ var NativeAttachmentWatcher = class {
     if (alwaysUpdate !== true)
       return;
     const file = app.vault.getAbstractFileByPath(path);
-    if (!(file instanceof import_obsidian22.TFile))
+    if (!(file instanceof import_obsidian24.TFile))
       return;
     const rules = uploader.namingRules();
     if (exp.kind === "paste" && rules.scheme !== "note")
@@ -5601,7 +6187,7 @@ var NativeAttachmentWatcher = class {
     try {
       const newPath = uploader.joinPath(folder, decision.name);
       await app.fileManager.renameFile(file, newPath);
-      new import_obsidian22.Notice(`\uC774\uBBF8\uC9C0 \uC774\uB984 \uC815\uB9AC: ${oldName} \u2192 ${decision.name}`);
+      new import_obsidian24.Notice(`\uC774\uBBF8\uC9C0 \uC774\uB984 \uC815\uB9AC: ${oldName} \u2192 ${decision.name}`);
       window.setTimeout(() => {
         var _a2, _b2;
         const ok = ((_b2 = (_a2 = app.metadataCache.getFileCache(note)) == null ? void 0 : _a2.embeds) != null ? _b2 : []).some(
@@ -5611,7 +6197,7 @@ var NativeAttachmentWatcher = class {
           }
         );
         if (!ok)
-          new import_obsidian22.Notice(`\uC774\uB984\uC744 \uBC14\uAFBC \uB4A4 ${note.basename}\uC758 \uB9C1\uD06C\uAC00 \uC0C8 \uC774\uB984\uC744 \uAC00\uB9AC\uD0A4\uB294\uC9C0 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uB178\uD2B8\uB97C \uD655\uC778\uD558\uC138\uC694.`, 1e4);
+          new import_obsidian24.Notice(`\uC774\uB984\uC744 \uBC14\uAFBC \uB4A4 ${note.basename}\uC758 \uB9C1\uD06C\uAC00 \uC0C8 \uC774\uB984\uC744 \uAC00\uB9AC\uD0A4\uB294\uC9C0 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uB178\uD2B8\uB97C \uD655\uC778\uD558\uC138\uC694.`, 1e4);
       }, 2e3);
     } catch (e) {
       console.error("[a4p-image] \uAE30\uBCF8 \uBD99\uC5EC\uB123\uAE30 \uC774\uBBF8\uC9C0 \uC774\uB984 \uC815\uB9AC \uC2E4\uD328", e);
@@ -5622,7 +6208,7 @@ var NativeAttachmentWatcher = class {
 };
 
 // src/rename-modal.ts
-var import_obsidian23 = require("obsidian");
+var import_obsidian25 = require("obsidian");
 
 // src/rename-plan.ts
 function countNameMentions(content, name) {
@@ -5725,7 +6311,7 @@ async function collectCandidates(plugin, note) {
   const ordered = [];
   for (const e of (_a = cache == null ? void 0 : cache.embeds) != null ? _a : []) {
     const d = app.metadataCache.getFirstLinkpathDest(e.link, note.path);
-    if (d instanceof import_obsidian23.TFile && isImageExt(d.extension, settings.imageExtensions) && !ordered.includes(d))
+    if (d instanceof import_obsidian25.TFile && isImageExt(d.extension, settings.imageExtensions) && !ordered.includes(d))
       ordered.push(d);
   }
   if (ordered.length === 0)
@@ -5741,7 +6327,7 @@ async function collectCandidates(plugin, note) {
   }
   const untracked = /* @__PURE__ */ new Map();
   const mdFiles = app.vault.getMarkdownFiles();
-  const notice = new import_obsidian23.Notice(`\uBCF8\uBB38\uC5D0 \uC774\uB984\uC774 \uC801\uD78C \uACF3\uC744 \uC0B4\uD53C\uB294 \uC911\u2026 0/${mdFiles.length}`, 0);
+  const notice = new import_obsidian25.Notice(`\uBCF8\uBB38\uC5D0 \uC774\uB984\uC774 \uC801\uD78C \uACF3\uC744 \uC0B4\uD53C\uB294 \uC911\u2026 0/${mdFiles.length}`, 0);
   try {
     let i = 0;
     for (const md of mdFiles) {
@@ -5783,7 +6369,7 @@ async function collectCandidates(plugin, note) {
 async function openRenameModal(plugin, note) {
   const candidates = await collectCandidates(plugin, note);
   if (candidates.length === 0) {
-    new import_obsidian23.Notice(`${note.basename}\uC5D0 \uBCFC\uD2B8 \uC774\uBBF8\uC9C0 \uC784\uBCA0\uB4DC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.`);
+    new import_obsidian25.Notice(`${note.basename}\uC5D0 \uBCFC\uD2B8 \uC774\uBBF8\uC9C0 \uC784\uBCA0\uB4DC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.`);
     return;
   }
   const folderNames = /* @__PURE__ */ new Map();
@@ -5804,12 +6390,12 @@ async function openRenameModal(plugin, note) {
     if (!r.selectable)
       continue;
     const f = plugin.app.vault.getAbstractFileByPath(r.path);
-    if (f instanceof import_obsidian23.TFile)
+    if (f instanceof import_obsidian25.TFile)
       hashes.set(r.path, await sha256Hex(await plugin.app.vault.readBinary(f)));
   }
   new RenameModal(plugin.app, plugin, note, rows, hashes).open();
 }
-var RenameModal = class extends import_obsidian23.Modal {
+var RenameModal = class extends import_obsidian25.Modal {
   constructor(app, plugin, note, rows, hashes) {
     super(app);
     this.plugin = plugin;
@@ -5875,7 +6461,7 @@ var RenameModal = class extends import_obsidian23.Modal {
     const skipped = [];
     for (const row of targets) {
       const file = app.vault.getAbstractFileByPath(row.path);
-      if (!(file instanceof import_obsidian23.TFile)) {
+      if (!(file instanceof import_obsidian25.TFile)) {
         skipped.push(`${row.from}: \uD30C\uC77C\uC774 \uC5C6\uC5B4\uC84C\uC2B5\uB2C8\uB2E4.`);
         continue;
       }
@@ -5915,7 +6501,7 @@ var RenameModal = class extends import_obsidian23.Modal {
       msg += ` \uAC74\uB108\uB700 ${skipped.length}\uAC1C.`;
     if (unverified.length > 0)
       msg += ` \uB9C1\uD06C \uD655\uC778\uC774 \uC548 \uB41C ${unverified.length}\uAC1C\uB294 \uB178\uD2B8\uB97C \uC9C1\uC811 \uD655\uC778\uD558\uC138\uC694.`;
-    new import_obsidian23.Notice(msg, 1e4);
+    new import_obsidian25.Notice(msg, 1e4);
     if (skipped.length > 0 || unverified.length > 0) {
       console.warn(
         "[a4p-image] \uC774\uB984 \uC815\uB9AC \uACB0\uACFC:\n" + [...skipped, ...unverified.map((u) => `${u.newPath}: \uB9C1\uD06C \uD655\uC778 \uC548 \uB428`)].join("\n")
@@ -5928,7 +6514,7 @@ var RenameModal = class extends import_obsidian23.Modal {
 };
 
 // src/main.ts
-var A4pImagePlugin = class extends import_obsidian24.Plugin {
+var A4pImagePlugin = class extends import_obsidian26.Plugin {
   constructor() {
     super(...arguments);
     /** 업로더·감시·이름 정리가 같이 쓰는 이름 예약 */
@@ -5942,12 +6528,12 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
     this.manifestStore = new ManifestStore(this.createManifestIO());
     const loaded = await this.manifestStore.load();
     if (loaded.kind === "recovered") {
-      new import_obsidian24.Notice(
+      new import_obsidian26.Notice(
         `A4P Image: \uC5C5\uB85C\uB4DC \uBAA9\uB85D(index.json)\uC774 \uC190\uC0C1\uB3FC \uC6D0\uBB38\uC744 ${loaded.backupPath}\uC5D0 \uBCF4\uAD00\uD558\uACE0 \uC0C8 \uBAA9\uB85D\uC73C\uB85C \uC2DC\uC791\uD588\uC2B5\uB2C8\uB2E4.`,
         0
       );
     } else if (loaded.kind === "read-only") {
-      new import_obsidian24.Notice(
+      new import_obsidian26.Notice(
         `A4P Image: \uC5C5\uB85C\uB4DC \uBAA9\uB85D(index.json)\uC744 \uC77D\uC9C0 \uBABB\uD574 \uC774\uBC88 \uC2E4\uD589 \uB3D9\uC548 \uBAA9\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(\uAE30\uC874 \uAE30\uB85D \uBCF4\uD638). \uC6D0\uC778: ${loaded.error}`,
         0
       );
@@ -5957,7 +6543,7 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
     this.eagle = new EagleClient(() => this.settings.eagle.apiUrl);
     this.watcher = new NativeAttachmentWatcher(this);
     this.watcher.register();
-    if (import_obsidian24.Platform.isDesktopApp) {
+    if (import_obsidian26.Platform.isDesktopApp) {
       this.uploader.onUploaded = async (entry) => {
         var _a;
         const { enabled, registerOnUpload, folderId } = this.settings.eagle;
@@ -5966,7 +6552,7 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
         if (!await this.eagle.isAvailable())
           return;
         const adapter = this.app.vault.adapter;
-        if (!(adapter instanceof import_obsidian24.FileSystemAdapter))
+        if (!(adapter instanceof import_obsidian26.FileSystemAdapter))
           return;
         const absPath = adapter.getFullPath(entry.localPath);
         const name = (_a = entry.localPath.split("/").pop()) != null ? _a : entry.localPath;
@@ -5978,13 +6564,13 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
     registerEditorTracker(this);
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
-        if (file instanceof import_obsidian24.TFile)
+        if (file instanceof import_obsidian26.TFile)
           this.manifestStore.handleRename(oldPath, file.path);
       })
     );
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
-        if (file instanceof import_obsidian24.TFile)
+        if (file instanceof import_obsidian26.TFile)
           this.manifestStore.handleDelete(file.path);
       })
     );
@@ -6008,11 +6594,16 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
       callback: () => new RecoveryModal(this.app, this).open()
     });
     this.addCommand({
+      id: "repair-collided-urls",
+      name: "\uC8FC\uC18C\uAC00 \uACB9\uCE5C \uC774\uBBF8\uC9C0 \uBCF5\uAD6C (\uBBF8\uB9AC\uBCF4\uAE30\xB7\uC120\uD0DD)",
+      callback: () => void openCollisionRepair(this)
+    });
+    this.addCommand({
       id: "rename-note-images",
       name: "\uD604\uC7AC \uB178\uD2B8\uC758 \uC774\uBBF8\uC9C0 \uC774\uB984 \uC815\uB9AC (\uBBF8\uB9AC\uBCF4\uAE30\xB7\uC120\uD0DD)",
       editorCallback: (_editor, ctx) => {
         if (!ctx.file) {
-          new import_obsidian24.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
+          new import_obsidian26.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
           return;
         }
         void openRenameModal(this, ctx.file);
@@ -6023,7 +6614,7 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
       name: "\uD604\uC7AC \uB178\uD2B8\uC758 \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D (\uB9C1\uD06C \uC720\uC9C0\xB7\uC120\uD0DD \uBCC0\uD658)",
       editorCallback: (_editor, ctx) => {
         if (!ctx.file) {
-          new import_obsidian24.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
+          new import_obsidian26.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
           return;
         }
         void openRegisterModal(this, [ctx.file], { scopeLabel: `\uD604\uC7AC \uB178\uD2B8: ${ctx.file.basename}`, defaultMode: "keep-local", allNotesChecked: false });
@@ -6035,7 +6626,7 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
       editorCallback: (_editor, ctx) => {
         const file = ctx.file;
         if (!file) {
-          new import_obsidian24.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
+          new import_obsidian26.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
           return;
         }
         void openRegisterModal(this, [file], { scopeLabel: `\uD604\uC7AC \uB178\uD2B8: ${file.basename}`, defaultMode: "url", allNotesChecked: true });
@@ -6054,7 +6645,7 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
         if (notes.length === 0)
           return;
         menu.addItem(
-          (item) => item.setTitle(file instanceof import_obsidian24.TFolder ? "A4P Image: \uD3F4\uB354 \uB178\uD2B8\uC758 \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D\u2026" : "A4P Image: \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D\u2026").setIcon("upload-cloud").onClick(() => void openRegisterModal(this, notes, { scopeLabel: file.name, defaultMode: "keep-local", allNotesChecked: false }))
+          (item) => item.setTitle(file instanceof import_obsidian26.TFolder ? "A4P Image: \uD3F4\uB354 \uB178\uD2B8\uC758 \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D\u2026" : "A4P Image: \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D\u2026").setIcon("upload-cloud").onClick(() => void openRegisterModal(this, notes, { scopeLabel: file.name, defaultMode: "keep-local", allNotesChecked: false }))
         );
       })
     );
@@ -6085,7 +6676,7 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
       name: "\uBBF8\uC0AC\uC6A9 \uC774\uBBF8\uC9C0\xB7\uCCA8\uBD80 \uD734\uC9C0\uD1B5 \uC774\uB3D9 (\uC120\uD0DD\xB7\uC2B9\uC778 \uD544\uC694)",
       callback: () => void runTrashUnusedCommand(this)
     });
-    if (import_obsidian24.Platform.isDesktopApp) {
+    if (import_obsidian26.Platform.isDesktopApp) {
       this.addCommand({
         id: "eagle-search-insert",
         name: "Eagle\uC5D0\uC11C \uC774\uBBF8\uC9C0 \uAC80\uC0C9\xB7\uC0BD\uC785",
@@ -6131,8 +6722,8 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
    */
   createManifestIO() {
     var _a;
-    const dir = (_a = this.manifest.dir) != null ? _a : (0, import_obsidian24.normalizePath)(`${this.app.vault.configDir}/plugins/${this.manifest.id}`);
-    const indexPath = (0, import_obsidian24.normalizePath)(`${dir}/index.json`);
+    const dir = (_a = this.manifest.dir) != null ? _a : (0, import_obsidian26.normalizePath)(`${this.app.vault.configDir}/plugins/${this.manifest.id}`);
+    const indexPath = (0, import_obsidian26.normalizePath)(`${dir}/index.json`);
     const adapter = this.app.vault.adapter;
     return {
       read: async () => {
@@ -6145,9 +6736,9 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
         const d = /* @__PURE__ */ new Date();
         const pad = (n) => String(n).padStart(2, "0");
         const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-        let path = (0, import_obsidian24.normalizePath)(`${dir}/index.corrupt-${stamp}.json`);
+        let path = (0, import_obsidian26.normalizePath)(`${dir}/index.corrupt-${stamp}.json`);
         for (let i = 2; await adapter.exists(path); i++)
-          path = (0, import_obsidian24.normalizePath)(`${dir}/index.corrupt-${stamp}-${i}.json`);
+          path = (0, import_obsidian26.normalizePath)(`${dir}/index.corrupt-${stamp}-${i}.json`);
         await adapter.write(path, content);
         return path;
       }
@@ -6172,15 +6763,15 @@ var A4pImagePlugin = class extends import_obsidian24.Plugin {
   }
 };
 function notesUnder(file) {
-  if (file instanceof import_obsidian24.TFile)
+  if (file instanceof import_obsidian26.TFile)
     return file.extension === "md" ? [file] : [];
-  if (file instanceof import_obsidian24.TFolder) {
+  if (file instanceof import_obsidian26.TFolder) {
     const out = [];
     const walk = (f) => {
       for (const c of f.children) {
-        if (c instanceof import_obsidian24.TFolder)
+        if (c instanceof import_obsidian26.TFolder)
           walk(c);
-        else if (c instanceof import_obsidian24.TFile && c.extension === "md")
+        else if (c instanceof import_obsidian26.TFile && c.extension === "md")
           out.push(c);
       }
     };
