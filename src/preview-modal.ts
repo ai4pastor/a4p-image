@@ -4,6 +4,7 @@ import type { ManifestEntry } from "./types";
 import { formatBytes } from "./convert";
 import { stemOf } from "./filename";
 import { insertAtEditor } from "./insert";
+import { fileNameOf } from "./uploader";
 import { findImageUsages } from "./commands";
 import { DeleteImageModal } from "./delete-modal";
 
@@ -24,9 +25,7 @@ export class ImagePreviewModal extends Modal {
   }
 
   private entryName(): string {
-    const path = this.entry.localPath ?? this.entry.r2Key;
-    const i = path.lastIndexOf("/");
-    return i >= 0 ? path.slice(i + 1) : path;
+    return fileNameOf(this.entry);
   }
 
   onOpen(): void {
@@ -92,6 +91,10 @@ export class ImagePreviewModal extends Modal {
     this.actionButton(actions, "plus", "에디터에 삽입", { cta: true }, () => {
       if (entry.status !== "uploaded") {
         new Notice("아직 업로드되지 않은 이미지입니다. '실패한 업로드 재시도'를 먼저 실행하세요.");
+        return;
+      }
+      if (this.plugin.manifestStore.isCollided(entry)) {
+        new Notice("이 이미지의 주소는 0.2.x 때 다른 이미지와 겹쳐 다른 그림을 보여 줄 수 있어 넣지 않았습니다. (복구가 필요합니다)", 10000);
         return;
       }
       if (insertAtEditor(this.app, `![${stemOf(name)}](${entry.url})`)) this.close();

@@ -1,0 +1,15 @@
+const out = {};
+const report = app.vault.getMarkdownFiles().find((f) => f.basename.startsWith('미사용 이미지·첨부 리포트'));
+const t = await app.vault.read(report);
+const b = t.split('## B.')[1]?.split('## C.')[0] ?? '';
+out.B = b.split('\n').filter((l) => l.startsWith('| [[')).map((l) => l.split('|')[1].trim());
+const P2 = app.plugins.plugins['a4p-image'];
+app.commands.executeCommandById('a4p-image:open-gallery');
+await sleep(2000);
+const leaves = [];
+app.workspace.iterateAllLeaves((l) => leaves.push(l.view.getViewType()));
+out.viewTypes = [...new Set(leaves)];
+const gal = app.workspace.getLeavesOfType('a4p-image-gallery-view')[0]?.view ?? app.workspace.getLeavesOfType(out.viewTypes.find((v) => v.includes('gallery')))[0]?.view;
+out.galleryCards = gal ? gal.containerEl.querySelectorAll('.a4p-img-card').length : null;
+out.galleryNames = gal ? [...gal.containerEl.querySelectorAll('.a4p-img-card')].slice(0, 3).map((c) => c.title.split('\n')[0]) : null;
+return JSON.stringify(out, null, 1);

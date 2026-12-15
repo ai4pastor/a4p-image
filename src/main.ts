@@ -1,16 +1,21 @@
-import { FileSystemAdapter, Notice, Platform, Plugin, TFile, normalizePath } from "obsidian";
-import { A4pImageSettingTab, A4pImageSettings, DEFAULT_SETTINGS } from "./settings";
+import { FileSystemAdapter, Menu, Notice, Platform, Plugin, TAbstractFile, TFile, TFolder, normalizePath } from "obsidian";
+import { A4pImageSettingTab, A4pImageSettings, DEFAULT_SETTINGS, mergeNamingSettings } from "./settings";
 import { ManifestIO, ManifestStore } from "./manifest";
 import { R2Client } from "./r2/client";
 import { Uploader } from "./uploader";
 import { registerPasteHandlers } from "./paste-handler";
-import { openConvertModal } from "./convert-modal";
+import { openRegisterModal } from "./convert-modal";
 import { GalleryView, VIEW_TYPE_A4P_IMAGE_GALLERY } from "./gallery-view";
 import { runRetryCommand, runTrashUnusedCommand, runUnusedReportCommand } from "./commands";
 import { MigrateUrlModal } from "./migrate-modal";
 import { registerEditorTracker } from "./insert";
 import { EagleClient } from "./eagle/client";
 import { EagleSearchModal } from "./eagle/modal";
+import { NameReservations } from "./naming";
+import { RecoveryModal, RecoveryStore } from "./recovery";
+import { Inserter } from "./insert-batch";
+import { NativeAttachmentWatcher } from "./native-watcher";
+import { openRenameModal } from "./rename-modal";
 
 interface PersistedState {
   settings: A4pImageSettings;
@@ -22,15 +27,35 @@ export default class A4pImagePlugin extends Plugin {
   r2!: R2Client;
   uploader!: Uploader;
   eagle!: EagleClient;
+  /** 업로더·감시·이름 정리가 같이 쓰는 이름 예약 */
+  reservations = new NameReservations();
+  /** 볼트에 사본 없이 실패한 붙여넣기 이미지 (세션 동안 메모리) */
+  recovery = new RecoveryStore();
+  inserter!: Inserter;
+  watcher!: NativeAttachmentWatcher;
 
   async onload() {
     await this.loadState();
 
     this.r2 = new R2Client(() => this.settings.r2);
     this.manifestStore = new ManifestStore(this.createManifestIO());
-    await this.manifestStore.load();
+    const loaded = await this.manifestStore.load();
+    if (loaded.kind === "recovered") {
+      new Notice(
+        `A4P Image: 업로드 목록(index.json)이 손상돼 원문을 ${loaded.backupPath}에 보관하고 새 목록으로 시작했습니다.`,
+        0,
+      );
+    } else if (loaded.kind === "read-only") {
+      new Notice(
+        `A4P Image: 업로드 목록(index.json)을 읽지 못해 이번 실행 동안 목록을 저장하지 않습니다(기존 기록 보호). 원인: ${loaded.error}`,
+        0,
+      );
+    }
     this.uploader = new Uploader(this);
+    this.inserter = new Inserter(this);
     this.eagle = new EagleClient(() => this.settings.eagle.apiUrl);
+    this.watcher = new NativeAttachmentWatcher(this);
+    this.watcher.register();
 
     if (Platform.isDesktopApp) {
       this.uploader.onUploaded = async (entry) => {
@@ -49,7 +74,7 @@ export default class A4pImagePlugin extends Plugin {
     registerPasteHandlers(this);
     registerEditorTracker(this); // 갤러리(사이드 패널)에서도 본문 에디터에 삽입할 수 있게 추적
 
-    // 로컬 백업 경로 추적 — 외부 플러그인(paste-image-rename 등)의 rename에도 매핑 유지
+    // 로컬 백업 경로·노트 경로 추적 — 외부 플러그인의 rename에도 매핑 유지, 지워진 노트의 링크 작업은 버림
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
         if (file instanceof TFile) this.manifestStore.handleRename(oldPath, file.path);
@@ -79,6 +104,36 @@ export default class A4pImagePlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "recover-failed-pastes",
+      name: "실패한 붙여넣기 이미지 복구",
+      callback: () => new RecoveryModal(this.app, this).open(),
+    });
+
+    this.addCommand({
+      id: "rename-note-images",
+      name: "현재 노트의 이미지 이름 정리 (미리보기·선택)",
+      editorCallback: (_editor, ctx) => {
+        if (!ctx.file) {
+          new Notice("활성 노트가 없습니다.");
+          return;
+        }
+        void openRenameModal(this, ctx.file);
+      },
+    });
+
+    this.addCommand({
+      id: "register-note-images",
+      name: "현재 노트의 이미지 클라우드 등록 (링크 유지·선택 변환)",
+      editorCallback: (_editor, ctx) => {
+        if (!ctx.file) {
+          new Notice("활성 노트가 없습니다.");
+          return;
+        }
+        void openRegisterModal(this, [ctx.file], { scopeLabel: `현재 노트: ${ctx.file.basename}`, defaultMode: "keep-local", allNotesChecked: false });
+      },
+    });
+
+    this.addCommand({
       id: "convert-current-note",
       name: "현재 노트의 로컬 이미지 → 클라우드 변환",
       editorCallback: (_editor, ctx) => {
@@ -87,7 +142,7 @@ export default class A4pImagePlugin extends Plugin {
           new Notice("활성 노트가 없습니다.");
           return;
         }
-        void openConvertModal(this, [file], `현재 노트: ${file.basename}`);
+        void openRegisterModal(this, [file], { scopeLabel: `현재 노트: ${file.basename}`, defaultMode: "url", allNotesChecked: true });
       },
     });
 
@@ -95,9 +150,37 @@ export default class A4pImagePlugin extends Plugin {
       id: "convert-vault",
       name: "볼트 전체의 로컬 이미지 → 클라우드 변환",
       callback: () => {
-        void openConvertModal(this, this.app.vault.getMarkdownFiles(), "볼트 전체");
+        void openRegisterModal(this, this.app.vault.getMarkdownFiles(), { scopeLabel: "볼트 전체", defaultMode: "url", allNotesChecked: true });
       },
     });
+
+    // 파일 탐색기 우클릭 — 노트·폴더·여러 노트 선택
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu: Menu, file: TAbstractFile) => {
+        const notes = notesUnder(file);
+        if (notes.length === 0) return;
+        menu.addItem((item) =>
+          item
+            .setTitle(file instanceof TFolder ? "A4P Image: 폴더 노트의 이미지 클라우드 등록…" : "A4P Image: 이미지 클라우드 등록…")
+            .setIcon("upload-cloud")
+            .onClick(() => void openRegisterModal(this, notes, { scopeLabel: file.name, defaultMode: "keep-local", allNotesChecked: false })),
+        );
+      }),
+    );
+    this.registerEvent(
+      this.app.workspace.on("files-menu", (menu: Menu, files: TAbstractFile[]) => {
+        const notes = [...new Set(files.flatMap((f) => notesUnder(f)))];
+        if (notes.length === 0) return;
+        menu.addItem((item) =>
+          item
+            .setTitle(`A4P Image: 선택한 노트 ${notes.length}개의 이미지 클라우드 등록…`)
+            .setIcon("upload-cloud")
+            .onClick(() =>
+              void openRegisterModal(this, notes, { scopeLabel: `선택한 노트 ${notes.length}개`, defaultMode: "keep-local", allNotesChecked: false }),
+            ),
+        );
+      }),
+    );
 
     this.addCommand({
       id: "migrate-base-url",
@@ -132,6 +215,7 @@ export default class A4pImagePlugin extends Plugin {
   }
 
   onunload() {
+    this.watcher?.destroy();
     void this.manifestStore.flush();
   }
 
@@ -154,8 +238,13 @@ export default class A4pImagePlugin extends Plugin {
     void workspace.revealLeaf(leaf);
   }
 
+  /**
+   * index.json 입출력 — 파일 없음(null)과 읽기 실패(throw)를 구분한다.
+   * 손상된 원문은 index.corrupt-날짜.json으로 먼저 보관한다 (덮어쓰지 않는다).
+   */
   private createManifestIO(): ManifestIO {
-    const indexPath = normalizePath(`${this.manifest.dir}/index.json`);
+    const dir = this.manifest.dir ?? normalizePath(`${this.app.vault.configDir}/plugins/${this.manifest.id}`);
+    const indexPath = normalizePath(`${dir}/index.json`);
     const adapter = this.app.vault.adapter;
     return {
       read: async () => {
@@ -163,6 +252,15 @@ export default class A4pImagePlugin extends Plugin {
         return adapter.read(indexPath);
       },
       write: (content) => adapter.write(indexPath, content),
+      backup: async (content) => {
+        const d = new Date();
+        const pad = (n: number) => String(n).padStart(2, "0");
+        const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+        let path = normalizePath(`${dir}/index.corrupt-${stamp}.json`);
+        for (let i = 2; await adapter.exists(path); i++) path = normalizePath(`${dir}/index.corrupt-${stamp}-${i}.json`);
+        await adapter.write(path, content);
+        return path;
+      },
     };
   }
 
@@ -173,6 +271,7 @@ export default class A4pImagePlugin extends Plugin {
       ...DEFAULT_SETTINGS,
       ...saved,
       r2: { ...DEFAULT_SETTINGS.r2, ...(saved.r2 ?? {}) },
+      naming: mergeNamingSettings(saved.naming),
       compress: { ...DEFAULT_SETTINGS.compress, ...(saved.compress ?? {}) },
       eagle: { ...DEFAULT_SETTINGS.eagle, ...(saved.eagle ?? {}) },
     };
@@ -182,4 +281,21 @@ export default class A4pImagePlugin extends Plugin {
     const payload: PersistedState = { settings: this.settings };
     await this.saveData(payload);
   }
+}
+
+/** 노트면 그 노트, 폴더면 안의 모든 노트 */
+function notesUnder(file: TAbstractFile): TFile[] {
+  if (file instanceof TFile) return file.extension === "md" ? [file] : [];
+  if (file instanceof TFolder) {
+    const out: TFile[] = [];
+    const walk = (f: TFolder) => {
+      for (const c of f.children) {
+        if (c instanceof TFolder) walk(c);
+        else if (c instanceof TFile && c.extension === "md") out.push(c);
+      }
+    };
+    walk(file);
+    return out;
+  }
+  return [];
 }

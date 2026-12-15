@@ -36,6 +36,20 @@ describe("classifyUnused", () => {
     expect(report.cloudOrphans).toHaveLength(0);
   });
 
+  it("아직 업로드되지 않은(대기·실패) 항목의 로컬 파일은 정리 후보가 아니라 재시도 대상 (2-9)", () => {
+    const failed = makeEntry({ status: "failed", uploadedAt: null });
+    const report = classifyUnused({
+      images: [{ path: "attach/backup.png", size: 1000 }],
+      attachments: [],
+      resolvedTargets: new Set(),
+      entries: [failed],
+      urlsInVault: new Set(),
+    });
+    expect(report.orphanedBackups).toHaveLength(0);
+    expect(report.fullyUnused).toHaveLength(0);
+    expect(report.cloudOrphans).toHaveLength(0);
+  });
+
   it("URL이 사라진 백업은 orphanedBackups로 분류", () => {
     const entry = makeEntry();
     const report = classifyUnused({

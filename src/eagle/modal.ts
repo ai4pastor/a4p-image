@@ -3,6 +3,7 @@ import type A4pImagePlugin from "../main";
 import { EagleClient, EagleItem } from "./client";
 import { formatBytes } from "../convert";
 import { mimeForExt } from "../filename";
+import { noteOfEditor } from "../note-edit";
 
 /**
  * Eagle 라이브러리 검색 → 선택한 이미지를 표준 업로드 파이프라인(로컬 백업 + R2)에 태워 URL 삽입.
@@ -68,36 +69,39 @@ export class EagleSearchModal extends FuzzySuggestModal<EagleItem> {
   }
 
   private async insertItem(item: EagleItem): Promise<void> {
+    // 검색 결과가 뜨는 사이 노트를 바꿨으면 넣지 않는다 — 원래 에디터가 지금도 그 노트를 보여 주는지 확인
+    const shown = noteOfEditor(this.app, this.editor);
+    if (this.sourceNote && shown?.path !== this.sourceNote.path) {
+      new Notice("Eagle 창을 여는 사이 노트가 바뀌어 넣지 않았습니다. 넣을 노트에서 다시 실행하세요.");
+      return;
+    }
     const filePath = this.plugin.eagle.itemFilePath(this.libraryPath, item);
     const buf = readLocalFile(filePath);
     if (!buf) {
       new Notice(`Eagle 원본 파일을 읽지 못했습니다: ${filePath}`);
       return;
     }
-
-    const notice = new Notice(`Eagle 이미지 업로드 중: ${item.name}…`, 0);
-    try {
-      const outcome = await this.plugin.uploader.process(buf, {
-        name: `${item.name}.${item.ext}`,
-        mime: mimeForExt(item.ext),
-        sourceNotePath: this.sourceNote?.path ?? null,
-        origin: "eagle",
-      });
-      notice.hide();
-      if (outcome.ok) {
-        this.editor.replaceSelection(`![${outcome.stem}](${outcome.url})`);
-        const entry = this.plugin.manifestStore.get(outcome.entryId);
-        if (entry && !entry.eagleId) this.plugin.manifestStore.update(entry.id, { eagleId: item.id });
-      } else if (outcome.localPath && this.plugin.settings.fallbackToLocalEmbed) {
-        this.editor.replaceSelection(`![[${outcome.localPath}]]`);
-        new Notice(`업로드 실패 — 로컬로 임베드했습니다. (${outcome.error})`, 8000);
-      } else {
-        new Notice(`업로드 실패: ${outcome.error}`, 8000);
-      }
-    } catch (e) {
-      notice.hide();
-      new Notice(`Eagle 이미지 처리 실패: ${e instanceof Error ? e.message : String(e)}`, 8000);
-    }
+    const sourceNote = this.sourceNote;
+    const editor = this.editor;
+    await this.plugin.inserter.run(
+      {
+        editor,
+        sourceNote,
+        editorShowsNote: () => (noteOfEditor(this.app, editor)?.path ?? null) === (sourceNote?.path ?? null),
+        localOnly: !this.plugin.r2.isConfigured() && this.plugin.settings.naming.handleWithoutR2,
+      },
+      [
+        {
+          displayName: `${item.name}.${item.ext}`,
+          origin: "eagle",
+          load: async () => ({ buf, name: `${item.name}.${item.ext}`, mime: mimeForExt(item.ext) }),
+          afterUpload: (outcome) => {
+            const entry = this.plugin.manifestStore.get(outcome.entryId);
+            if (entry && !entry.eagleId) this.plugin.manifestStore.update(entry.id, { eagleId: item.id });
+          },
+        },
+      ],
+    );
   }
 }
 

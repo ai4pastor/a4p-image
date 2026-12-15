@@ -16,11 +16,26 @@ export async function runRetryCommand(plugin: A4pImagePlugin): Promise<void> {
     return;
   }
   let msg = `재시도 완료 — 성공 ${result.succeeded}/${result.retried}`;
+  if (result.links.applied > 0) msg += ` · 링크 ${result.links.applied}개를 공개 URL로 바꿈`;
   if (result.failed.length > 0) {
     msg += `, 실패 ${result.failed.length}건 (콘솔 참고)`;
     console.error("[a4p-image] 재시도 실패:\n" + result.failed.join("\n"));
   }
   new Notice(msg, 8000);
+  if (result.links.deferred.length > 0) {
+    new Notice(`링크 ${result.links.deferred.length}건은 노트에 저장되지 않은 편집이 있어 다음 재시도 때 바꿉니다.`, 8000);
+  }
+  if (result.links.dropped.length > 0) {
+    new Notice(`링크 작업 ${result.links.dropped.length}건은 노트가 바뀌어 건너뛰었습니다 (콘솔 참고).`, 8000);
+    console.warn("[a4p-image] 건너뛴 링크 작업:\n" + result.links.dropped.join("\n"));
+  }
+  if (result.legacyNotes.length > 0) {
+    new Notice(
+      `0.2.x 때 기록이라 링크 변경 범위를 알 수 없는 노트 ${result.legacyNotes.length}개는 바꾸지 않았습니다. 그 노트에서 '현재 노트의 로컬 이미지 → 클라우드 변환'으로 미리 보고 바꾸세요.`,
+      12000,
+    );
+    console.info("[a4p-image] 링크를 직접 확인할 노트:\n" + result.legacyNotes.join("\n"));
+  }
 }
 
 /**
@@ -53,7 +68,7 @@ export async function findImageUsages(app: App, entry: ManifestEntry): Promise<s
 }
 
 /** 캔버스(.canvas) JSON에서 참조하는 파일 경로 수집 — resolvedLinks에 안 잡히는 사용처 보호 */
-async function collectCanvasTargets(app: App): Promise<Set<string>> {
+export async function collectCanvasTargets(app: App): Promise<Set<string>> {
   const targets = new Set<string>();
   const canvases = app.vault.getFiles().filter((f) => f.extension === "canvas");
   for (const canvas of canvases) {
@@ -103,12 +118,13 @@ export async function collectUnusedInput(plugin: A4pImagePlugin): Promise<Unused
   const urlsInVault = new Set<string>();
   const urls = entries.map((e) => e.url).filter(Boolean);
   if (urls.length > 0) {
-    const base = plugin.settings.r2.publicBaseUrl.replace(/\/+$/g, "");
+    // 빠른 사전 필터 — 현재 공개 주소만이 아니라 매니페스트에 기록된 모든 주소의 출처(옛 도메인 포함)로
+    const origins = [...new Set(urls.map((u) => u.match(/^https?:\/\/[^/]+/)?.[0]).filter((o): o is string => !!o))];
     const mdFiles = app.vault.getMarkdownFiles();
     for (const md of mdFiles) {
       if (isReportNote(app, md.path)) continue; // 리포트 자신은 사용처가 아님
       const content = await app.vault.cachedRead(md);
-      if (base && !content.includes(base)) continue; // 빠른 사전 필터
+      if (origins.length > 0 && !origins.some((o) => content.includes(o))) continue;
       for (const url of urls) {
         if (!urlsInVault.has(url) && content.includes(url)) urlsInVault.add(url);
       }

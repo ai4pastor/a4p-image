@@ -47,6 +47,8 @@ export function classifyUnused(input: UnusedInput): UnusedReport {
     if (input.resolvedTargets.has(img.path)) continue; // 노트가 직접 임베드 중
     const entry = entryByLocalPath.get(img.path);
     if (entry) {
+      // 아직 업로드되지 않은 항목(대기·실패)은 정리 대상이 아니라 재시도 대상이다
+      if (entry.status !== "uploaded") continue;
       // 백업 파일 — 클라우드 URL이 볼트 어딘가에 살아 있으면 "사용 중"으로 보호
       if (!input.urlsInVault.has(entry.url)) orphanedBackups.push(entry);
     } else {

@@ -4,6 +4,7 @@ import type { EntryStatus, ManifestEntry } from "./types";
 import { formatBytes } from "./convert";
 import { stemOf } from "./filename";
 import { insertAtEditor } from "./insert";
+import { fileNameOf } from "./uploader";
 import { ImagePreviewModal, STATUS_LABEL } from "./preview-modal";
 import { isReportNote } from "./commands";
 import { DeleteImageModal } from "./delete-modal";
@@ -297,10 +298,9 @@ export class GalleryView extends ItemView {
     this.panelEl?.style.setProperty("--a4p-thumb-min", `${this.thumbPx}px`);
   }
 
+  /** 표시 이름 — 로컬 백업 → 기록한 이름(0.3.0+) → R2 키 끝 (새 키의 식별자가 보이지 않게) */
   private entryName(entry: ManifestEntry): string {
-    const path = entry.localPath ?? entry.r2Key;
-    const i = path.lastIndexOf("/");
-    return i >= 0 ? path.slice(i + 1) : path;
+    return fileNameOf(entry);
   }
 
   /** 카드·목록 공용 빠른 액션 정의 (삽입 / URL 복사 / 삭제) */
@@ -315,6 +315,10 @@ export class GalleryView extends ItemView {
         onClick: () => {
           if (entry.status !== "uploaded") {
             new Notice("아직 업로드되지 않은 이미지입니다.");
+            return;
+          }
+          if (this.plugin.manifestStore.isCollided(entry)) {
+            new Notice("이 이미지의 주소는 0.2.x 때 다른 이미지와 겹쳐 다른 그림을 보여 줄 수 있어 넣지 않았습니다. (복구가 필요합니다)", 10000);
             return;
           }
           insertAtEditor(this.app, `![${stemOf(name)}](${entry.url})`);

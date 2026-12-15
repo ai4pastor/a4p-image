@@ -1420,3 +1420,105 @@
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
 }
+
+/* ─── 0.3.0 이미지 이름 규칙·등록·이름 정리·복구 ─────────────────────────── */
+.a4p-image-settings-warning {
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+  margin-top: 4px;
+}
+.a4p-image-settings-warning:empty {
+  display: none;
+}
+.a4p-image-naming-example {
+  margin: 0.25em 0 1em;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+  font-size: var(--font-ui-small);
+  line-height: 1.6;
+}
+.a4p-image-protect-folders .setting-item {
+  border-top: none;
+  padding: 4px 0;
+}
+.a4p-image-pir-helper {
+  margin-bottom: 1em;
+  font-size: var(--font-ui-small);
+}
+.a4p-image-pir-compare {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+  line-height: 1.6;
+  margin: 0.25em 0 0.5em;
+}
+.a4p-image-register-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0.5em 0 1em;
+}
+.a4p-image-register-mode {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  cursor: pointer;
+}
+.a4p-image-register-mode:has(input:checked) {
+  border-color: var(--interactive-accent);
+  background: var(--background-modifier-hover);
+}
+.a4p-image-register-mode-title {
+  font-weight: 600;
+}
+.a4p-image-register-row {
+  align-items: flex-start;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  cursor: pointer;
+}
+.a4p-image-register-row input[type="checkbox"] {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.a4p-image-register-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  color: var(--text-normal);
+  word-break: break-all;
+}
+.a4p-image-recovery-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.a4p-image-recovery-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: var(--background-secondary);
+}
+.a4p-image-recovery-info {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-ui-small);
+}
+.a4p-image-recovery-meta {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  word-break: break-all;
+}
+.a4p-image-recovery-row .setting-item {
+  border-top: none;
+  padding: 0;
+}

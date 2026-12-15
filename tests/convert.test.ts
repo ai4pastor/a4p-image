@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { applyReplacements, buildConvertPlan, formatBytes, markdownImageText } from "../src/convert";
+import {
+  applyPositionedReplacements,
+  applyReplacements,
+  buildConvertPlan,
+  fingerprint,
+  formatBytes,
+  markdownImageText,
+  markdownImageTitle,
+  summarizeByImage,
+} from "../src/convert";
 
 describe("buildConvertPlan", () => {
   it("노트별 그룹핑과 이미지 중복 제거", () => {
@@ -51,13 +60,80 @@ describe("applyReplacements", () => {
   });
 });
 
+describe("applyPositionedReplacements — 정확한 위치만", () => {
+  const text = "앞 ![[a.png]]\n```\n![[a.png]]\n```\n끝 ![[a.png|300]]";
+  const first = text.indexOf("![[a.png]]");
+  const last = text.lastIndexOf("![[a.png|300]]");
+
+  it("코드 블록 안 같은 문자열은 그대로 두고 지정한 위치만 바꾼다", () => {
+    const r = applyPositionedReplacements(text, [
+      { start: first, end: first + 10, original: "![[a.png]]", replacement: "X" },
+      { start: last, end: last + 14, original: "![[a.png|300]]", replacement: "Y" },
+    ]);
+    expect(r.content).toBe("앞 X\n```\n![[a.png]]\n```\n끝 Y");
+    expect(r.count).toBe(2);
+    expect(r.skipped).toHaveLength(0);
+  });
+
+  it("위치의 원문이 다르면(노트가 바뀜) 건드리지 않고 skipped로", () => {
+    const r = applyPositionedReplacements(text, [{ start: first + 1, end: first + 11, original: "![[a.png]]", replacement: "X" }]);
+    expect(r.content).toBe(text);
+    expect(r.skipped).toHaveLength(1);
+  });
+
+  it("겹치는 범위는 하나만", () => {
+    const r = applyPositionedReplacements("abcdef", [
+      { start: 1, end: 4, original: "bcd", replacement: "X" },
+      { start: 2, end: 5, original: "cde", replacement: "Y" },
+    ]);
+    expect(r.count).toBe(1);
+    expect(r.skipped).toHaveLength(1);
+  });
+});
+
+describe("fingerprint · summarizeByImage", () => {
+  it("본문이 한 글자만 달라도 지문이 다르다", () => {
+    expect(fingerprint("![[a.png]]")).toBe(fingerprint("![[a.png]]"));
+    expect(fingerprint("![[a.png]]")).not.toBe(fingerprint("    ![[a.png]]"));
+    expect(fingerprint("a")).not.toBe(fingerprint("b"));
+  });
+
+  it("이미지별 노트 수·참조 수", () => {
+    const s = summarizeByImage([
+      { notePath: "a.md", original: "x", imagePath: "m.png" },
+      { notePath: "b.md", original: "x", imagePath: "m.png" },
+      { notePath: "b.md", original: "y", imagePath: "m.png" },
+    ]);
+    expect(s.get("m.png")?.notes.size).toBe(2);
+    expect(s.get("m.png")?.refs).toBe(3);
+  });
+});
+
 describe("markdownImageText / formatBytes", () => {
   it("stem을 alt로 사용", () => {
     expect(markdownImageText("img-20260710.png", "https://x/a.png")).toBe("![img-20260710](https://x/a.png)");
   });
 
-  it("alt(크기·캡션)가 있으면 보존 — ![[img|300]] → ![300](url)", () => {
-    expect(markdownImageText("img.png", "https://x/a.png", "300")).toBe("![300](https://x/a.png)");
+  it("표시 폭은 이름과 함께 보존 — ![[img|300]] → ![img|300](url) (0.3.0, 0.2.x는 ![300](url))", () => {
+    expect(markdownImageText("img.png", "https://x/a.png", "300")).toBe("![img|300](https://x/a.png)");
+    expect(markdownImageText("지도.png", "https://x/a.png", "740x400")).toBe("![지도|740x400](https://x/a.png)");
+  });
+
+  it("캡션·캡션+폭 보존, 대괄호 이스케이프", () => {
+    expect(markdownImageText("img.png", "u", "예루살렘 지도")).toBe("![예루살렘 지도](u)");
+    expect(markdownImageText("img.png", "u", "캡션|300")).toBe("![캡션|300](u)");
+    expect(markdownImageText("img [1].png", "u")).toBe("![img \\[1\\]](u)");
+  });
+
+  it("표 안에서는 세로줄을 \\|로", () => {
+    expect(markdownImageText("지도.png", "u", "740", { inTable: true })).toBe("![지도\\|740](u)");
+    expect(markdownImageText("지도.png", "u", "캡션\\|300", { inTable: true })).toBe("![캡션\\|300](u)");
+  });
+
+  it("Markdown 이미지 제목 보존", () => {
+    expect(markdownImageTitle('![a](b.png "제목")')).toBe("제목");
+    expect(markdownImageTitle("![a](b.png)")).toBeUndefined();
+    expect(markdownImageText("b.png", "u", "a", { title: "제목" })).toBe('![a](u "제목")');
   });
 
   it("바이트 표기", () => {

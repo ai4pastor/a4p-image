@@ -3,6 +3,23 @@ import type { R2Config } from "../types";
 import { publicUrlFor } from "../filename";
 import { awsUriEncode, sha256Hex, signRequest } from "./sigv4";
 
+/** 조건부 PUT(If-None-Match: *)이 거절됨 — 그 키에 이미 객체가 있다 (412 PreconditionFailed) */
+export class R2KeyExistsError extends Error {
+  constructor(key: string) {
+    super(`R2에 같은 키의 객체가 이미 있습니다: ${key}`);
+    this.name = "R2KeyExistsError";
+  }
+}
+
+export interface PutOptions {
+  /**
+   * 새 객체 전용 — 키가 비어 있을 때만 쓴다 (If-None-Match: *).
+   * R2는 이 조건을 커밋된 버킷 상태에 원자적으로 평가한다 (Cloudflare R2 S3 API 문서 "Conditional operations").
+   * 다른 기기·다른 매니페스트가 만든 객체도 덮어쓰지 않는다.
+   */
+  ifNoneMatch?: boolean;
+}
+
 /** Cloudflare R2 (S3 호환 API) 클라이언트. 모든 요청은 requestUrl(CORS 우회) 경유. */
 export class R2Client {
   constructor(private getConfig: () => R2Config) {}
@@ -36,13 +53,14 @@ export class R2Client {
     key: string,
     body?: ArrayBuffer,
     contentType?: string,
+    extra: Record<string, string> = {},
   ): Promise<{ status: number; text: string }> {
     const c = this.getConfig();
     const host = this.host();
     const path = `/${c.bucket.trim()}/${key}`;
     const payloadHash = body ? await sha256Hex(body) : await sha256Hex("");
 
-    const extraHeaders: Record<string, string> = {};
+    const extraHeaders: Record<string, string> = { ...extra };
     if (contentType) extraHeaders["content-type"] = contentType;
 
     const signed = await signRequest({
@@ -74,10 +92,26 @@ export class R2Client {
     return { status: res.status, text: res.status >= 300 ? res.text ?? "" : "" };
   }
 
-  async putObject(key: string, body: ArrayBuffer, contentType: string): Promise<void> {
-    const res = await this.signedRequest("PUT", key, body, contentType);
+  async putObject(key: string, body: ArrayBuffer, contentType: string, opts: PutOptions = {}): Promise<void> {
+    const extra: Record<string, string> = opts.ifNoneMatch ? { "if-none-match": "*" } : {};
+    const res = await this.signedRequest("PUT", key, body, contentType, extra);
+    if (opts.ifNoneMatch && res.status === 412) throw new R2KeyExistsError(key);
     if (res.status < 200 || res.status >= 300) {
       throw new Error(`R2 업로드 실패 (HTTP ${res.status})${summarizeS3Error(res.text)}`);
+    }
+  }
+
+  /**
+   * 공개 URL로 객체 바이트를 받는다 (인증 없음). 조건부 PUT이 412로 거절됐을 때
+   * 이전 전송이 실제로 성공했는지(같은 바이트인지) 확인하는 데만 쓴다. 실패하면 null.
+   */
+  async fetchPublic(url: string): Promise<ArrayBuffer | null> {
+    try {
+      const res = await requestUrl({ url, method: "GET", throw: false });
+      if (res.status < 200 || res.status >= 300) return null;
+      return res.arrayBuffer;
+    } catch {
+      return null;
     }
   }
 

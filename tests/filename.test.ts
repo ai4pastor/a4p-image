@@ -44,6 +44,24 @@ describe("sanitizeFilename", () => {
     expect(sanitizeFilename("  a   b  ")).toBe("a b");
     expect(sanitizeFilename("x".repeat(200)).length).toBe(120);
   });
+
+  it("한글 긴 제목은 UTF-8 180바이트에서 자른다 (파일 이름 255바이트 한도)", () => {
+    const out = sanitizeFilename("가".repeat(120));
+    expect(new TextEncoder().encode(out).length).toBeLessThanOrEqual(180);
+    expect(out).toBe("가".repeat(60));
+  });
+
+  it("이모지(서로게이트 쌍)를 반으로 자르지 않는다", () => {
+    const out = sanitizeFilename("😀".repeat(100));
+    expect(out).toBe("😀".repeat(45)); // 4바이트 × 45 = 180
+    expect(Array.from(out).every((c) => c === "😀")).toBe(true);
+  });
+
+  it("자모 분리형(NFD)을 완성형(NFC)으로, 제어 문자·앞의 점·끝의 점 제거", () => {
+    expect(sanitizeFilename("설교".normalize("NFD"))).toBe("설교");
+    expect(sanitizeFilename("a\u0007b")).toBe("ab");
+    expect(sanitizeFilename("..숨김.")).toBe("숨김");
+  });
 });
 
 describe("이름 생성", () => {
@@ -58,9 +76,11 @@ describe("이름 생성", () => {
     expect(makeNamedBaseName("???.png", "x9z8")).toBe("--x9z8");
   });
 
-  it("randSuffix 길이·문자셋", () => {
+  it("randSuffix 길이·문자셋 (암호 난수)", () => {
     const s = randSuffix(6);
     expect(s).toMatch(/^[a-z0-9]{6}$/);
+    const many = new Set(Array.from({ length: 200 }, () => randSuffix(8)));
+    expect(many.size).toBe(200);
   });
 
   it("stemOf / extOf", () => {
@@ -97,10 +117,16 @@ describe("nextNoteImageName", () => {
 describe("R2 키·공개 URL", () => {
   const date = new Date(2026, 6, 10);
 
-  it("makeR2Key — prefix/연/월/파일명", () => {
-    expect(makeR2Key("obsidian", date, "a.png")).toBe("obsidian/2026/07/a.png");
-    expect(makeR2Key("/nested/prefix/", date, "a.png")).toBe("nested/prefix/2026/07/a.png");
-    expect(makeR2Key("", date, "a.png")).toBe("2026/07/a.png");
+  it("makeR2Key — prefix/연/월/파일명 (uid 없음 = 0.2.x 형식)", () => {
+    expect(makeR2Key("obsidian", date, "a.png", null)).toBe("obsidian/2026/07/a.png");
+    expect(makeR2Key("/nested/prefix/", date, "a.png", null)).toBe("nested/prefix/2026/07/a.png");
+    expect(makeR2Key("", date, "a.png", null)).toBe("2026/07/a.png");
+  });
+
+  it("makeR2Key — 0.3.0 새 키는 이름 뒤에 충돌 방지 식별자", () => {
+    expect(makeR2Key("obsidian", date, "설교_1.webp", "k3x9m2ab")).toBe("obsidian/2026/07/설교_1-k3x9m2ab.webp");
+    expect(makeR2Key("obsidian", date, "noext", "abcd")).toBe("obsidian/2026/07/noext-abcd");
+    expect(makeR2Key("obsidian", date, "v1.2 notes.png", "abcd")).toBe("obsidian/2026/07/v1.2 notes-abcd.png");
   });
 
   it("publicUrlFor — base 슬래시 정규화 + 세그먼트 인코딩", () => {

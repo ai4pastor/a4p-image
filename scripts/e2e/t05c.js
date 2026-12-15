@@ -1,0 +1,18 @@
+const out = {};
+const C = app.vault.getAbstractFileByPath('시험/T05 쓰기실패.md');
+const leaf = app.workspace.getLeaf('tab');
+const c = await openNote(C, leaf);
+out.before = c.view.editor.getValue();
+app.commands.executeCommandById('a4p-image:recover-failed-pastes');
+await sleep(600);
+const modal = document.querySelector('.a4p-image-recovery');
+out.modalText = modal?.innerText.slice(0, 260);
+const retryBtn = [...(modal?.querySelectorAll('button') ?? [])].find((x) => x.innerText === '다시 시도');
+out.found = !!retryBtn;
+retryBtn?.click();
+await waitFor(() => !c.view.editor.getValue().includes('%%a4p-image'), 8000);
+out.after = c.view.editor.getValue().replace(/\(https:[^)]+\)/, '(URL)');
+out.recoveryLeft = P.recovery.list().length;
+out.modalAfter = document.querySelector('.a4p-image-recovery')?.innerText.slice(0, 80);
+document.querySelector('.modal-container .modal-close-button')?.click();
+return JSON.stringify(out, null, 1);
