@@ -162,24 +162,27 @@ A4P는 다른 플러그인의 설정을 고치거나 끄지 않습니다.
 1. 옵시디언 **설정 → 커뮤니티 플러그인**에서 `BRAT` 검색 → 설치 → 활성화
 2. 명령 팔레트(`Cmd/Ctrl + P`) → **`BRAT: Plugins: Add a beta plugin for testing (with or without version)`** (BRAT 설정 탭의 **Add beta plugin** 단추도 같은 창을 엽니다)
 3. 입력란에 **`ai4pastor/a4p-image`** 입력 → **Enable after installing the plugin** 체크 → **Add plugin**
-4. **설정 → 커뮤니티 플러그인**에서 **A4P Image**가 켜져 있는지 확인한 뒤, 아래 「Cloudflare R2 최초 설정」으로
+4. **설정 → 커뮤니티 플러그인**에서 **A4P Image**가 켜져 있는지 확인한 뒤, 아래 「Cloudflare R2 연결」로 — [Aside에게 맡기는 온보딩](docs/R2_ONBOARDING.md)을 쓰면 쉽습니다
 
 손으로 넣으려면 [Releases](https://github.com/ai4pastor/a4p-image/releases)의 `main.js` · `manifest.json` · `styles.css` 를 볼트의 `.obsidian/plugins/a4p-image/` 에 넣고 켭니다. 업데이트할 때도 이 세 파일만 바꿉니다 — 같은 폴더의 `data.json`(설정)과 `index.json`(업로드 목록)은 그대로 둡니다.
 
 0.3.0은 옵시디언 1.5.7 이상이 필요합니다.
 
-## Cloudflare R2 최초 설정 (1회)
+## Cloudflare R2 연결 (처음 한 번)
 
-1. [Cloudflare 대시보드](https://dash.cloudflare.com) → **R2 Object Storage** → 버킷 생성 (예: `obsidian-images`). 무료 계층: 저장 10GB/월, 이그레스(전송료) 무료.
-2. 버킷 → **Settings → Public access**:
-   - 간편: **r2.dev subdomain** 활성화 → `https://pub-xxxx.r2.dev` 형태의 URL 확보
-   - 장기 권장: **Custom domain** 연결 (예: `img.example.com`) — r2.dev는 속도 제한이 있음
-3. R2 개요 → **Manage R2 API Tokens** → **Create API Token**:
-   - 권한: **Object Read & Write**
-   - Bucket 스코프: 위에서 만든 버킷만
-   - 생성 후 표시되는 **Access Key ID / Secret Access Key** 복사 (한 번만 보임)
-4. 대시보드에서 **Account ID** 복사 (R2 개요 우측 또는 URL에 표시)
-5. 옵시디언 → 플러그인 설정에 5개 값 입력 → **연결 테스트** 버튼으로 검증 (테스트 객체를 올렸다 지우는 왕복 검사)
+**👉 쉬운 안내와 Aside에게 그대로 맡기는 프롬프트: [docs/R2_ONBOARDING.md](docs/R2_ONBOARDING.md)**
+
+Cloudflare에서 값 5개를 받아 옵시디언 설정(**설정 → A4P Image → Cloudflare R2**)에 넣는 것이 전부입니다.
+
+| 설정 칸 | 쉬운 뜻 | 어디서 나오나 |
+| --- | --- | --- |
+| 버킷 이름 | 이미지 창고 이름 | 내가 정한다 (예: `obsidian-images`) |
+| 공개 base URL | 창고의 인터넷 주소 | 버킷 → Settings → Public Development URL (`https://pub-….r2.dev`) |
+| Account ID | 내 Cloudflare 계정 번호 | R2 개요의 S3 주소 `https://(이 부분).r2.cloudflarestorage.com` |
+| Access Key ID | 열쇠 ① | API 토큰을 만들면 나온다 |
+| Secret Access Key | 열쇠 ② — 딱 한 번만 보인다 | API 토큰을 만들면 나온다 |
+
+순서: R2 켜기(처음 한 번, 무료로 시작) → 버킷 만들기(저장 등급 Standard) → 공개 주소 켜기 → API 토큰 만들기(**Object Read & Write, 이 버킷만**) → 옵시디언에 붙여 넣고 **연결 테스트**. 「키 접두사」는 기본값 `obsidian` 그대로 둡니다.
 
 ## 보안 주의
 
