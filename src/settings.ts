@@ -46,6 +46,8 @@ export interface A4pImageSettings {
   attachmentSubfolder: string;
   /** 업로드 실패 시 ![[로컬]] 임베드로 폴백 */
   fallbackToLocalEmbed: boolean;
+  /** (0.4.0) 클라우드 그림이 안 뜨면 화면에서만 볼트 사본으로 보여 준다 — 노트 본문은 바꾸지 않는다 */
+  offlineFallback: boolean;
   imageExtensions: string[];
   /** 미사용 이미지 리포트 노트를 만들 폴더 ("" = 볼트 루트) */
   reportFolder: string;
@@ -85,6 +87,7 @@ export const DEFAULT_SETTINGS: A4pImageSettings = {
   localBackup: true,
   attachmentSubfolder: "",
   fallbackToLocalEmbed: true,
+  offlineFallback: true,
   imageExtensions: ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"],
   reportFolder: "",
   includeAttachments: true,
@@ -328,6 +331,21 @@ export class A4pImageSettingTab extends PluginSettingTab {
         toggle.setValue(s.fallbackToLocalEmbed).onChange(async (value) => {
           s.fallbackToLocalEmbed = value;
           await this.plugin.persist();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName("클라우드 그림이 안 뜰 때 볼트 사본으로 보여 주기")
+      .setDesc(
+        "오프라인이거나 클라우드에 닿지 않아 그림이 안 뜨면, 그 자리에 볼트에 저장해 둔 사본을 대신 보여 줍니다. " +
+          "노트의 주소는 바꾸지 않고 화면에서만 바꾸며, 다시 연결되면 클라우드 그림으로 돌아갑니다. " +
+          "이 기기의 볼트에 사본이 있고 업로드 목록에 기록된 그림만 됩니다('로컬 백업 유지'를 켜 두세요).",
+      )
+      .addToggle((toggle) =>
+        toggle.setValue(s.offlineFallback).onChange(async (value) => {
+          s.offlineFallback = value;
+          await this.plugin.persist();
+          if (!value) this.plugin.offline.restoreAll();
         }),
       );
 

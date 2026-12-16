@@ -17,6 +17,7 @@ import { Inserter } from "./insert-batch";
 import { NativeAttachmentWatcher } from "./native-watcher";
 import { openRenameModal } from "./rename-modal";
 import { openCollisionRepair } from "./collision-modal";
+import { OfflineFallback } from "./offline-fallback";
 
 interface PersistedState {
   settings: A4pImageSettings;
@@ -34,6 +35,8 @@ export default class A4pImagePlugin extends Plugin {
   recovery = new RecoveryStore();
   inserter!: Inserter;
   watcher!: NativeAttachmentWatcher;
+  /** 클라우드 그림이 안 뜰 때 화면에서만 볼트 사본으로 바꿔 보여 준다 (0.4.0) */
+  offline!: OfflineFallback;
 
   async onload() {
     await this.loadState();
@@ -57,6 +60,8 @@ export default class A4pImagePlugin extends Plugin {
     this.eagle = new EagleClient(() => this.settings.eagle.apiUrl);
     this.watcher = new NativeAttachmentWatcher(this);
     this.watcher.register();
+    this.offline = new OfflineFallback(this);
+    this.offline.register();
 
     if (Platform.isDesktopApp) {
       this.uploader.onUploaded = async (entry) => {
@@ -223,6 +228,7 @@ export default class A4pImagePlugin extends Plugin {
 
   onunload() {
     this.watcher?.destroy();
+    this.offline?.restoreAll();
     void this.manifestStore.flush();
   }
 

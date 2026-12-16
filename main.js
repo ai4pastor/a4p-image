@@ -22,7 +22,7 @@ __export(main_exports, {
   default: () => A4pImagePlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian26 = require("obsidian");
+var import_obsidian27 = require("obsidian");
 
 // src/settings.ts
 var import_obsidian2 = require("obsidian");
@@ -732,6 +732,7 @@ var DEFAULT_SETTINGS = {
   localBackup: true,
   attachmentSubfolder: "",
   fallbackToLocalEmbed: true,
+  offlineFallback: true,
   imageExtensions: ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"],
   reportFolder: "",
   includeAttachments: true,
@@ -898,6 +899,16 @@ var A4pImageSettingTab = class extends import_obsidian2.PluginSettingTab {
       (toggle) => toggle.setValue(s.fallbackToLocalEmbed).onChange(async (value) => {
         s.fallbackToLocalEmbed = value;
         await this.plugin.persist();
+      })
+    );
+    new import_obsidian2.Setting(containerEl).setName("\uD074\uB77C\uC6B0\uB4DC \uADF8\uB9BC\uC774 \uC548 \uB730 \uB54C \uBCFC\uD2B8 \uC0AC\uBCF8\uC73C\uB85C \uBCF4\uC5EC \uC8FC\uAE30").setDesc(
+      "\uC624\uD504\uB77C\uC778\uC774\uAC70\uB098 \uD074\uB77C\uC6B0\uB4DC\uC5D0 \uB2FF\uC9C0 \uC54A\uC544 \uADF8\uB9BC\uC774 \uC548 \uB728\uBA74, \uADF8 \uC790\uB9AC\uC5D0 \uBCFC\uD2B8\uC5D0 \uC800\uC7A5\uD574 \uB454 \uC0AC\uBCF8\uC744 \uB300\uC2E0 \uBCF4\uC5EC \uC90D\uB2C8\uB2E4. \uB178\uD2B8\uC758 \uC8FC\uC18C\uB294 \uBC14\uAFB8\uC9C0 \uC54A\uACE0 \uD654\uBA74\uC5D0\uC11C\uB9CC \uBC14\uAFB8\uBA70, \uB2E4\uC2DC \uC5F0\uACB0\uB418\uBA74 \uD074\uB77C\uC6B0\uB4DC \uADF8\uB9BC\uC73C\uB85C \uB3CC\uC544\uAC11\uB2C8\uB2E4. \uC774 \uAE30\uAE30\uC758 \uBCFC\uD2B8\uC5D0 \uC0AC\uBCF8\uC774 \uC788\uACE0 \uC5C5\uB85C\uB4DC \uBAA9\uB85D\uC5D0 \uAE30\uB85D\uB41C \uADF8\uB9BC\uB9CC \uB429\uB2C8\uB2E4('\uB85C\uCEEC \uBC31\uC5C5 \uC720\uC9C0'\uB97C \uCF1C \uB450\uC138\uC694)."
+    ).addToggle(
+      (toggle) => toggle.setValue(s.offlineFallback).onChange(async (value) => {
+        s.offlineFallback = value;
+        await this.plugin.persist();
+        if (!value)
+          this.plugin.offline.restoreAll();
       })
     );
     this.displayNaming(containerEl);
@@ -6513,8 +6524,247 @@ var RenameModal = class extends import_obsidian25.Modal {
   }
 };
 
+// src/offline-fallback.ts
+var import_obsidian26 = require("obsidian");
+
+// src/offline-plan.ts
+var SLOW_LOAD_MS = 5e3;
+function canonicalUrl(raw) {
+  if (!raw)
+    return null;
+  let u;
+  try {
+    u = new URL(raw.trim());
+  } catch (e) {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:")
+    return null;
+  let path = u.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch (e) {
+  }
+  return `${u.protocol}//${u.host.toLowerCase()}${path.normalize("NFC")}`;
+}
+function buildLocalLookup(entries) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const entry of entries) {
+    const key = canonicalUrl(entry.url);
+    if (!key)
+      continue;
+    const list = groups.get(key);
+    if (list)
+      list.push(entry);
+    else
+      groups.set(key, [entry]);
+  }
+  const out = /* @__PURE__ */ new Map();
+  for (const [key, list] of groups) {
+    const contents = new Set(list.map((e) => {
+      var _a;
+      return (_a = e.storedHash) != null ? _a : e.hash;
+    }));
+    if (contents.size > 1) {
+      out.set(key, null);
+      continue;
+    }
+    const paths = [];
+    for (const e of [...list].sort((a, b) => b.createdAt - a.createdAt)) {
+      if (e.localPath && !paths.includes(e.localPath))
+        paths.push(e.localPath);
+    }
+    out.set(key, paths);
+  }
+  return out;
+}
+function judgeImg(s, slowMs = SLOW_LOAD_MS) {
+  if (s.complete) {
+    if (s.naturalWidth > 0 || s.isSvg)
+      return "ok";
+    return "swap";
+  }
+  if (s.lazy)
+    return "ok";
+  return s.pendingForMs >= slowMs ? "swap" : "wait";
+}
+function isLocalResourceSrc(src) {
+  if (!src)
+    return false;
+  if (/^https?:\/\/localhost(?=[:/]|$)/i.test(src.trim()))
+    return true;
+  return canonicalUrl(src) === null;
+}
+function isSvgUrl(url) {
+  const key = canonicalUrl(url);
+  return !!key && /\.svg$/i.test(key);
+}
+
+// src/offline-fallback.ts
+var REMOTE_ATTR = "data-a4p-remote";
+var TICK_MS = 3e3;
+var LOOKUP_TTL_MS = 2e3;
+var NOTICE_GAP_MS = 5 * 60 * 1e3;
+var OfflineFallback = class {
+  constructor(plugin) {
+    this.plugin = plugin;
+    this.docs = /* @__PURE__ */ new Set();
+    this.pendingSince = /* @__PURE__ */ new WeakMap();
+    this.lookup = null;
+    this.lookupAt = 0;
+    this.lastNoticeAt = 0;
+  }
+  get enabled() {
+    return this.plugin.settings.offlineFallback;
+  }
+  register() {
+    const { plugin } = this;
+    const ws = plugin.app.workspace;
+    this.attach(document, window);
+    plugin.registerEvent(ws.on("window-open", (_w, win) => this.attach(win.document, win)));
+    plugin.registerEvent(ws.on("window-close", (_w, win) => this.docs.delete(win.document)));
+    plugin.registerInterval(window.setInterval(() => this.tick(), TICK_MS));
+    ws.onLayoutReady(() => {
+      ws.iterateAllLeaves((leaf) => {
+        const doc = leaf.view.containerEl.ownerDocument;
+        const win = doc.defaultView;
+        if (win)
+          this.attach(doc, win);
+      });
+      this.tick();
+    });
+  }
+  attach(doc, win) {
+    if (this.docs.has(doc))
+      return;
+    this.docs.add(doc);
+    this.plugin.registerDomEvent(
+      doc,
+      "error",
+      (evt) => {
+        const target = evt.target;
+        if (target && target.tagName === "IMG")
+          this.onImgError(target);
+      },
+      true
+    );
+    this.plugin.registerDomEvent(win, "online", () => this.restoreAll());
+  }
+  onImgError(img) {
+    if (!this.enabled)
+      return;
+    if (this.showingLocal(img))
+      return;
+    this.trySwap(img);
+  }
+  /**
+   * 지금 볼트 사본을 보여 주는 중인가 — 원래 주소를 적어 뒀고 src가 볼트 파일이다.
+   * 표시는 남았는데 src가 다시 공개 주소면(편집으로 주소가 바뀌어 옵시디언이 같은 <img>를 다시 썼다)
+   * 낡은 표시를 지우고 새 그림으로 본다.
+   */
+  showingLocal(img) {
+    if (!img.hasAttribute(REMOTE_ATTR))
+      return false;
+    if (isLocalResourceSrc(img.getAttribute("src")))
+      return true;
+    img.removeAttribute(REMOTE_ATTR);
+    return false;
+  }
+  trySwap(img) {
+    const src = img.getAttribute("src");
+    const file = this.localFor(src);
+    if (!src || !file)
+      return false;
+    img.setAttribute(REMOTE_ATTR, src);
+    img.src = this.plugin.app.vault.getResourcePath(file);
+    this.pendingSince.delete(img);
+    this.announce();
+    return true;
+  }
+  candidates(src) {
+    var _a;
+    const key = canonicalUrl(src);
+    if (!key)
+      return null;
+    const now = Date.now();
+    if (!this.lookup || now - this.lookupAt > LOOKUP_TTL_MS) {
+      this.lookup = buildLocalLookup(this.plugin.manifestStore.all());
+      this.lookupAt = now;
+    }
+    return (_a = this.lookup.get(key)) != null ? _a : null;
+  }
+  /** 이 공개 주소의 볼트 사본 — 업로드 목록에 있고 파일이 실제로 있을 때만 */
+  localFor(src) {
+    var _a;
+    for (const path of (_a = this.candidates(src)) != null ? _a : []) {
+      const file = this.plugin.app.vault.getAbstractFileByPath(path);
+      if (file instanceof import_obsidian26.TFile)
+        return file;
+    }
+    return null;
+  }
+  /** 주기 점검 — 실패 이벤트를 놓친 그림(플러그인이 켜지기 전)과 오래 걸리는 그림 */
+  tick() {
+    var _a;
+    if (!this.enabled)
+      return;
+    const now = Date.now();
+    for (const doc of this.docs) {
+      for (const img of Array.from(doc.querySelectorAll('img[src^="http"]'))) {
+        if (this.showingLocal(img))
+          continue;
+        const src = img.getAttribute("src");
+        if (!((_a = this.candidates(src)) == null ? void 0 : _a.length))
+          continue;
+        let pendingForMs = 0;
+        if (!img.complete) {
+          const since = this.pendingSince.get(img);
+          if (since === void 0)
+            this.pendingSince.set(img, now);
+          else
+            pendingForMs = now - since;
+        }
+        const verdict = judgeImg({
+          complete: img.complete,
+          naturalWidth: img.naturalWidth,
+          pendingForMs,
+          isSvg: isSvgUrl(src != null ? src : ""),
+          lazy: img.loading === "lazy"
+        });
+        if (verdict === "swap")
+          this.trySwap(img);
+        else if (verdict === "ok")
+          this.pendingSince.delete(img);
+      }
+    }
+  }
+  /** 볼트 사본으로 보여 주던 그림을 모두 원래 공개 주소로 되돌린다 — 다시 실패하면 다시 바뀐다 */
+  restoreAll() {
+    let count = 0;
+    for (const doc of this.docs) {
+      for (const img of Array.from(doc.querySelectorAll(`img[${REMOTE_ATTR}]`))) {
+        const remote = img.getAttribute(REMOTE_ATTR);
+        img.removeAttribute(REMOTE_ATTR);
+        this.pendingSince.delete(img);
+        if (remote && isLocalResourceSrc(img.getAttribute("src"))) {
+          img.setAttribute("src", remote);
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+  announce() {
+    const now = Date.now();
+    if (now - this.lastNoticeAt < NOTICE_GAP_MS)
+      return;
+    this.lastNoticeAt = now;
+    new import_obsidian26.Notice("A4P Image: \uD074\uB77C\uC6B0\uB4DC \uADF8\uB9BC\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD574 \uBCFC\uD2B8\uC5D0 \uC788\uB294 \uC0AC\uBCF8\uC73C\uB85C \uBCF4\uC5EC \uC90D\uB2C8\uB2E4. \uB178\uD2B8\uC758 \uC8FC\uC18C\uB294 \uBC14\uB00C\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
+  }
+};
+
 // src/main.ts
-var A4pImagePlugin = class extends import_obsidian26.Plugin {
+var A4pImagePlugin = class extends import_obsidian27.Plugin {
   constructor() {
     super(...arguments);
     /** 업로더·감시·이름 정리가 같이 쓰는 이름 예약 */
@@ -6528,12 +6778,12 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
     this.manifestStore = new ManifestStore(this.createManifestIO());
     const loaded = await this.manifestStore.load();
     if (loaded.kind === "recovered") {
-      new import_obsidian26.Notice(
+      new import_obsidian27.Notice(
         `A4P Image: \uC5C5\uB85C\uB4DC \uBAA9\uB85D(index.json)\uC774 \uC190\uC0C1\uB3FC \uC6D0\uBB38\uC744 ${loaded.backupPath}\uC5D0 \uBCF4\uAD00\uD558\uACE0 \uC0C8 \uBAA9\uB85D\uC73C\uB85C \uC2DC\uC791\uD588\uC2B5\uB2C8\uB2E4.`,
         0
       );
     } else if (loaded.kind === "read-only") {
-      new import_obsidian26.Notice(
+      new import_obsidian27.Notice(
         `A4P Image: \uC5C5\uB85C\uB4DC \uBAA9\uB85D(index.json)\uC744 \uC77D\uC9C0 \uBABB\uD574 \uC774\uBC88 \uC2E4\uD589 \uB3D9\uC548 \uBAA9\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(\uAE30\uC874 \uAE30\uB85D \uBCF4\uD638). \uC6D0\uC778: ${loaded.error}`,
         0
       );
@@ -6543,7 +6793,9 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
     this.eagle = new EagleClient(() => this.settings.eagle.apiUrl);
     this.watcher = new NativeAttachmentWatcher(this);
     this.watcher.register();
-    if (import_obsidian26.Platform.isDesktopApp) {
+    this.offline = new OfflineFallback(this);
+    this.offline.register();
+    if (import_obsidian27.Platform.isDesktopApp) {
       this.uploader.onUploaded = async (entry) => {
         var _a;
         const { enabled, registerOnUpload, folderId } = this.settings.eagle;
@@ -6552,7 +6804,7 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
         if (!await this.eagle.isAvailable())
           return;
         const adapter = this.app.vault.adapter;
-        if (!(adapter instanceof import_obsidian26.FileSystemAdapter))
+        if (!(adapter instanceof import_obsidian27.FileSystemAdapter))
           return;
         const absPath = adapter.getFullPath(entry.localPath);
         const name = (_a = entry.localPath.split("/").pop()) != null ? _a : entry.localPath;
@@ -6564,13 +6816,13 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
     registerEditorTracker(this);
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
-        if (file instanceof import_obsidian26.TFile)
+        if (file instanceof import_obsidian27.TFile)
           this.manifestStore.handleRename(oldPath, file.path);
       })
     );
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
-        if (file instanceof import_obsidian26.TFile)
+        if (file instanceof import_obsidian27.TFile)
           this.manifestStore.handleDelete(file.path);
       })
     );
@@ -6603,7 +6855,7 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
       name: "\uD604\uC7AC \uB178\uD2B8\uC758 \uC774\uBBF8\uC9C0 \uC774\uB984 \uC815\uB9AC (\uBBF8\uB9AC\uBCF4\uAE30\xB7\uC120\uD0DD)",
       editorCallback: (_editor, ctx) => {
         if (!ctx.file) {
-          new import_obsidian26.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
+          new import_obsidian27.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
           return;
         }
         void openRenameModal(this, ctx.file);
@@ -6614,7 +6866,7 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
       name: "\uD604\uC7AC \uB178\uD2B8\uC758 \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D (\uB9C1\uD06C \uC720\uC9C0\xB7\uC120\uD0DD \uBCC0\uD658)",
       editorCallback: (_editor, ctx) => {
         if (!ctx.file) {
-          new import_obsidian26.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
+          new import_obsidian27.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
           return;
         }
         void openRegisterModal(this, [ctx.file], { scopeLabel: `\uD604\uC7AC \uB178\uD2B8: ${ctx.file.basename}`, defaultMode: "keep-local", allNotesChecked: false });
@@ -6626,7 +6878,7 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
       editorCallback: (_editor, ctx) => {
         const file = ctx.file;
         if (!file) {
-          new import_obsidian26.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
+          new import_obsidian27.Notice("\uD65C\uC131 \uB178\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.");
           return;
         }
         void openRegisterModal(this, [file], { scopeLabel: `\uD604\uC7AC \uB178\uD2B8: ${file.basename}`, defaultMode: "url", allNotesChecked: true });
@@ -6645,7 +6897,7 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
         if (notes.length === 0)
           return;
         menu.addItem(
-          (item) => item.setTitle(file instanceof import_obsidian26.TFolder ? "A4P Image: \uD3F4\uB354 \uB178\uD2B8\uC758 \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D\u2026" : "A4P Image: \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D\u2026").setIcon("upload-cloud").onClick(() => void openRegisterModal(this, notes, { scopeLabel: file.name, defaultMode: "keep-local", allNotesChecked: false }))
+          (item) => item.setTitle(file instanceof import_obsidian27.TFolder ? "A4P Image: \uD3F4\uB354 \uB178\uD2B8\uC758 \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D\u2026" : "A4P Image: \uC774\uBBF8\uC9C0 \uD074\uB77C\uC6B0\uB4DC \uB4F1\uB85D\u2026").setIcon("upload-cloud").onClick(() => void openRegisterModal(this, notes, { scopeLabel: file.name, defaultMode: "keep-local", allNotesChecked: false }))
         );
       })
     );
@@ -6676,7 +6928,7 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
       name: "\uBBF8\uC0AC\uC6A9 \uC774\uBBF8\uC9C0\xB7\uCCA8\uBD80 \uD734\uC9C0\uD1B5 \uC774\uB3D9 (\uC120\uD0DD\xB7\uC2B9\uC778 \uD544\uC694)",
       callback: () => void runTrashUnusedCommand(this)
     });
-    if (import_obsidian26.Platform.isDesktopApp) {
+    if (import_obsidian27.Platform.isDesktopApp) {
       this.addCommand({
         id: "eagle-search-insert",
         name: "Eagle\uC5D0\uC11C \uC774\uBBF8\uC9C0 \uAC80\uC0C9\xB7\uC0BD\uC785",
@@ -6693,8 +6945,9 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
     }
   }
   onunload() {
-    var _a;
+    var _a, _b;
     (_a = this.watcher) == null ? void 0 : _a.destroy();
+    (_b = this.offline) == null ? void 0 : _b.restoreAll();
     void this.manifestStore.flush();
   }
   /** 열려 있는 갤러리 뷰 전체 갱신 — 삭제 등 매니페스트 변경 후 호출 */
@@ -6722,8 +6975,8 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
    */
   createManifestIO() {
     var _a;
-    const dir = (_a = this.manifest.dir) != null ? _a : (0, import_obsidian26.normalizePath)(`${this.app.vault.configDir}/plugins/${this.manifest.id}`);
-    const indexPath = (0, import_obsidian26.normalizePath)(`${dir}/index.json`);
+    const dir = (_a = this.manifest.dir) != null ? _a : (0, import_obsidian27.normalizePath)(`${this.app.vault.configDir}/plugins/${this.manifest.id}`);
+    const indexPath = (0, import_obsidian27.normalizePath)(`${dir}/index.json`);
     const adapter = this.app.vault.adapter;
     return {
       read: async () => {
@@ -6736,9 +6989,9 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
         const d = /* @__PURE__ */ new Date();
         const pad = (n) => String(n).padStart(2, "0");
         const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-        let path = (0, import_obsidian26.normalizePath)(`${dir}/index.corrupt-${stamp}.json`);
+        let path = (0, import_obsidian27.normalizePath)(`${dir}/index.corrupt-${stamp}.json`);
         for (let i = 2; await adapter.exists(path); i++)
-          path = (0, import_obsidian26.normalizePath)(`${dir}/index.corrupt-${stamp}-${i}.json`);
+          path = (0, import_obsidian27.normalizePath)(`${dir}/index.corrupt-${stamp}-${i}.json`);
         await adapter.write(path, content);
         return path;
       }
@@ -6763,15 +7016,15 @@ var A4pImagePlugin = class extends import_obsidian26.Plugin {
   }
 };
 function notesUnder(file) {
-  if (file instanceof import_obsidian26.TFile)
+  if (file instanceof import_obsidian27.TFile)
     return file.extension === "md" ? [file] : [];
-  if (file instanceof import_obsidian26.TFolder) {
+  if (file instanceof import_obsidian27.TFolder) {
     const out = [];
     const walk = (f) => {
       for (const c of f.children) {
-        if (c instanceof import_obsidian26.TFolder)
+        if (c instanceof import_obsidian27.TFolder)
           walk(c);
-        else if (c instanceof import_obsidian26.TFile && c.extension === "md")
+        else if (c instanceof import_obsidian27.TFile && c.extension === "md")
           out.push(c);
       }
     };
